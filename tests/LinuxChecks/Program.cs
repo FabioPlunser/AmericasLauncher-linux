@@ -206,6 +206,17 @@ try
     // ---- The runtime list is written with Windows separators ----
     Check(RuntimeCheck.Manifest().Values.SelectMany(set => set.Files).All(f => !f.Path.Contains('\\')), "runtime paths use Linux separators");
 
+    // ---- The controller is a pad, not any joystick device (issue 62) ----
+    // The numbers are real devices: a keyboard's 2.4G receiver, a keyd virtual pointer, an absolute pointer,
+    // and a pad at rest.
+    Check(!GamepadService.WorksAsAPad(4, 82, -32767, -32767, 0, 0), "a keyboard dongle with parked axes is not a pad");
+    Check(!GamepadService.WorksAsAPad(2, 8, -32767, -32767, 0, 0), "a virtual pointer with parked axes is not a pad");
+    Check(!GamepadService.WorksAsAPad(2, 1, 16042, 11588, 0, 0), "an absolute pointer is not a pad");
+    Check(!GamepadService.WorksAsAPad(2, 4, 0, 0, 0, 0), "a device without the pad's buttons is not a pad");
+    Check(GamepadService.WorksAsAPad(6, 16, -120, 90, 0, 0), "a pad at rest passes");
+    Check(GamepadService.WorksAsAPad(8, 16, -120, 90, -1, 1), "a pad with a d-pad at rest passes");
+    Check(!GamepadService.WorksAsAPad(8, 16, 0, 0, -32767, 0), "a parked d-pad axis does not pass");
+
     // ---- Saves chosen in the list ----
     var saves = Directory.CreateDirectory(Path.Combine(root, "saves")).FullName;
     var save = Path.Combine(saves, "saves.test.zip");
