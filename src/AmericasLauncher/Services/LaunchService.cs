@@ -16,6 +16,41 @@ public sealed class LaunchService
         else env[prefix + "RESOLUTION"] = resolution;
     }
 
+    internal static RunnerLaunchOptions MergeOptions(
+        RunnerProfile p, RecommendedPreset? preset, RunnerLaunchOptions? options, string runDir, string workDir, bool linked)
+    {
+        var merged = new RunnerLaunchOptions();
+        if (preset != null)
+        {
+            foreach (var e in preset.Env)
+            {
+                var value = e.Value;
+                const string buildDir = @"{sourceDir}\target\release\";
+                if (OperatingSystem.IsLinux() && p.Id == "vodka" && value.StartsWith(buildDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    var path = Path.Combine(workDir, value[buildDir.Length..].Replace('\\', '/'));
+                    if (linked && !File.Exists(path) && !Directory.Exists(path)) continue;
+                    value = Proton.WinPath(path);
+                }
+                // Linked copies may be plain release folders, without every recommended runtime.
+                else if (linked && value.StartsWith("{sourceDir}", StringComparison.OrdinalIgnoreCase))
+                {
+                    value = value.Replace(@"{sourceDir}\target\release", workDir).Replace("{sourceDir}", runDir);
+                    if (!File.Exists(value) && !Directory.Exists(value)) continue;
+                }
+                merged.Env[e.Name] = value;
+            }
+            merged.ExtraArgs = preset.Args ?? "";
+        }
+        if (options != null)
+        {
+            foreach (var (name, value) in options.Env) merged.Env[name] = value;
+            if (!string.IsNullOrWhiteSpace(options.ExtraArgs))
+                merged.ExtraArgs = (merged.ExtraArgs + " " + options.ExtraArgs).Trim();
+        }
+        return merged;
+    }
+
     /// <summary>
     /// Starts the game with the runner's recommended settings for <paramref name="gpu"/> ("amd" or "nvidia"), under the
     /// user's own launch options (which win over the recommended ones).
@@ -54,30 +89,7 @@ public sealed class LaunchService
         var runDir = RunnerService.RunDir(p);
         var linked = RunnerService.LinkedExe(p) != null;
         var userOptions = options;
-        var merged = new RunnerLaunchOptions();
-        if (preset != null)
-        {
-            foreach (var e in preset.Env)
-            {
-                var value = e.Value;
-                // The player's own copy may be a plain release folder: its files sit beside the exe, and a
-                // recommended file or folder it does not have is left unset rather than pointed at nothing.
-                if (linked && value.StartsWith("{sourceDir}", StringComparison.OrdinalIgnoreCase))
-                {
-                    value = value.Replace(@"{sourceDir}\target\release", workDir).Replace("{sourceDir}", runDir);
-                    if (!File.Exists(value) && !Directory.Exists(value)) continue;
-                }
-                merged.Env[e.Name] = value;
-            }
-            merged.ExtraArgs = preset.Args ?? "";
-        }
-        if (options != null)
-        {
-            foreach (var (name, value) in options.Env) merged.Env[name] = value;
-            if (!string.IsNullOrWhiteSpace(options.ExtraArgs))
-                merged.ExtraArgs = (merged.ExtraArgs + " " + options.ExtraArgs).Trim();
-        }
-        options = merged;
+        options = MergeOptions(p, preset, options, runDir, workDir, linked);
 
         var env = LaunchOptionsService.ResolveEnv(options, runDir, gameFolder, gameExe, log);
         if (p.Id is "vodka" or "vodka-rdna" or "kovak") ApplyVodkaResolution(env, resolution, p.Id == "kovak" ? "KOVAK_" : "LARP_");

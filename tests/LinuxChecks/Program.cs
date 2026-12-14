@@ -4,6 +4,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
 if (!OperatingSystem.IsLinux()) { Console.WriteLine("These checks are for Linux."); return; }
@@ -106,6 +107,35 @@ try
     Check(InstallFinder.Identify(checkout, new Dictionary<string, string>()) is [{ RunnerId: "vodka" } found] && found.Folder == checkout,
         "a source build made on Linux is found");
 
+    // ---- Vodka's recommended runtime paths follow the executable and use Proton paths ----
+    using var profilesStream = typeof(ConfigService).Assembly.GetManifestResourceStream("Data/runners.json")!;
+    using var profilesReader = new StreamReader(profilesStream);
+    var vodkaProfile = ConfigService.ParseRunners(profilesReader.ReadToEnd())!.Single(p => p.Id == "vodka");
+    var vodkaPreset = vodkaProfile.PresetFor("nvidia")!;
+    var vodkaOptions = LaunchService.MergeOptions(vodkaProfile, vodkaPreset, null, checkout, built, false);
+    var expectedRuntimePaths = new Dictionary<string, string>
+    {
+        ["LARP_DLSS_PATH"] = "dlss",
+        ["LARP_STREAMLINE_DIR"] = "streamline",
+        ["LARP_FSR_PATH"] = "fsr",
+        ["LARP_XESS_PATH"] = "xess",
+        ["LARP_MFG_UNLOCKER"] = "mfg/MFGUnlocker.dll"
+    };
+    Check(expectedRuntimePaths.All(pair => vodkaOptions.Env[pair.Key]
+            == "Z:" + Path.Combine(built, pair.Value).Replace('/', '\\')),
+        "Vodka runtime presets point beside the cross-built executable as Windows paths");
+
+    var linkedDir = Directory.CreateDirectory(Path.Combine(root, "linked vodka")).FullName;
+    Directory.CreateDirectory(Path.Combine(linkedDir, "dlss"));
+    var overrides = new RunnerLaunchOptions { Env = { ["LARP_DLSS_PATH"] = @"D:\custom dlss", ["LARP_FSR_PATH"] = "" } };
+    var linkedOptions = LaunchService.MergeOptions(vodkaProfile, vodkaPreset, overrides, linkedDir, linkedDir, true);
+    Check(linkedOptions.Env["LARP_DLSS_PATH"] == @"D:\custom dlss"
+        && linkedOptions.Env["LARP_FSR_PATH"] == ""
+        && !linkedOptions.Env.ContainsKey("LARP_STREAMLINE_DIR"),
+        "Vodka linked copies retain explicit overrides and skip missing runtimes");
+    var linkedDefaults = LaunchService.MergeOptions(vodkaProfile, vodkaPreset, null, linkedDir, linkedDir, true);
+    Check(linkedDefaults.Env["LARP_DLSS_PATH"] == "Z:" + Path.Combine(linkedDir, "dlss").Replace('/', '\\'),
+        "Vodka linked copies find runtime folders beside their executable");
     // ---- A log for someone else names no home folder ----
     var preview = LogExport.Preview($"{home}/Games/x.exe Z:{home.Replace('/', '\\')}\\y.log /home/somebody/z /var/home/other/w",
         "", "", home);
