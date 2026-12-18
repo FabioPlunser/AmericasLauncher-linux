@@ -981,7 +981,8 @@ public sealed class RunnerService
         VodkaToolset? vodkaTools = null;
         foreach (var dependency in p.Dependencies)
         {
-            if (p.Id is "vodka" or "vodka-rdna" or "kovak" && dependency.Check == "vsbuildtools")
+            // Windows only: on Linux the LLVM cross tools stand in for MSVC (Tools.EnsureAsync), and there is no Visual Studio to find.
+            if (OperatingSystem.IsWindows() && (p.Id is "vodka" or "vodka-rdna" or "kovak") && dependency.Check == "vsbuildtools")
             {
                 // An old C++ workload is installed, but it cannot compile libdeflate. Do not silently modify it.
                 if (!await _dependencies.IsInstalledAsync(dependency, ct)
