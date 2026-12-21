@@ -26,7 +26,7 @@ public sealed class LaunchService
             {
                 var value = e.Value;
                 const string buildDir = @"{sourceDir}\target\release\";
-                if (OperatingSystem.IsLinux() && p.Id == "vodka" && value.StartsWith(buildDir, StringComparison.OrdinalIgnoreCase))
+                if (OperatingSystem.IsLinux() && p.Id is "vodka" or "vodka-rdna" && value.StartsWith(buildDir, StringComparison.OrdinalIgnoreCase))
                 {
                     var path = Path.Combine(workDir, value[buildDir.Length..].Replace('\\', '/'));
                     if (linked && !File.Exists(path) && !Directory.Exists(path)) continue;

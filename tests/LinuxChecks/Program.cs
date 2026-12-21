@@ -110,7 +110,8 @@ try
     // ---- Vodka's recommended runtime paths follow the executable and use Proton paths ----
     using var profilesStream = typeof(ConfigService).Assembly.GetManifestResourceStream("Data/runners.json")!;
     using var profilesReader = new StreamReader(profilesStream);
-    var vodkaProfile = ConfigService.ParseRunners(profilesReader.ReadToEnd())!.Single(p => p.Id == "vodka");
+    var profiles = ConfigService.ParseRunners(profilesReader.ReadToEnd())!;
+    var vodkaProfile = profiles.Single(p => p.Id == "vodka");
     var vodkaPreset = vodkaProfile.PresetFor("nvidia")!;
     var vodkaOptions = LaunchService.MergeOptions(vodkaProfile, vodkaPreset, null, checkout, built, false);
     var expectedRuntimePaths = new Dictionary<string, string>
@@ -124,6 +125,12 @@ try
     Check(expectedRuntimePaths.All(pair => vodkaOptions.Env[pair.Key]
             == "Z:" + Path.Combine(built, pair.Value).Replace('/', '\\')),
         "Vodka runtime presets point beside the cross-built executable as Windows paths");
+
+    var rdnaProfile = profiles.Single(p => p.Id == "vodka-rdna");
+    var rdnaPreset = rdnaProfile.PresetFor("amd") ?? rdnaProfile.PresetFor("nvidia");
+    var rdnaOptions = LaunchService.MergeOptions(rdnaProfile, rdnaPreset, null, checkout, built, false);
+    Check(rdnaOptions.Env["LARP_FSR_PATH"] == "Z:" + Path.Combine(built, "fsr").Replace('/', '\\'),
+        "Vodka-RDNA runtime presets use the same paths");
 
     var linkedDir = Directory.CreateDirectory(Path.Combine(root, "linked vodka")).FullName;
     Directory.CreateDirectory(Path.Combine(linkedDir, "dlss"));
