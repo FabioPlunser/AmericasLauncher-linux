@@ -57,10 +57,9 @@ public partial class MainWindow
         catch { /* release notes are optional */ }
     }
 
-    /// <summary>Newest first. The Linux launcher has its own releases (0.x) and also carries the Windows ones it was
-    /// ported from, which have higher numbers: its own lead.</summary>
+    /// <summary>Newest first. Linux releases carry the Windows version they match; the old 0.x ones come last.</summary>
     private static List<ReleaseNote> NewestFirst(IEnumerable<ReleaseNote> notes) =>
-        notes.OrderByDescending(n => OperatingSystem.IsLinux() && n.Version.Major == 0).ThenByDescending(n => n.Version).ToList();
+        notes.OrderByDescending(n => n.Version).ToList();
 
     private void RefreshReleaseNotesTheme()
     {

@@ -42,11 +42,12 @@ public sealed class LauncherUpdateService
     private static string GetCurrentVersion()
     {
         var v = typeof(LauncherUpdateService).Assembly.GetName().Version;
-        return v == null ? "0.0.0" : $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}";
+        // A Linux release between two Windows ones adds a fourth part: v3.5.4.1 is the first after Windows v3.5.4.
+        return v == null ? "0.0.0" : $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}" + (v.Revision > 0 ? $".{v.Revision}" : "");
     }
 
     // Linux builds are released from their own repository.
-    private static readonly string Repo = OperatingSystem.IsLinux() ? "isaac-btw/AmericasLauncher-linux" : "isaac-btw/AmericasLauncher";
+    private static readonly string Repo = OperatingSystem.IsLinux() ? "FabioPlunser/AmericasLauncher-linux" : "isaac-btw/AmericasLauncher";
     private static readonly string LatestReleaseApi = $"https://api.github.com/repos/{Repo}/releases/latest";
 
     /// <summary>
@@ -290,8 +291,8 @@ public sealed class LauncherUpdateService
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
-    /// <summary>Compares major.minor.build only (assembly versions carry a 4th part, tags don't).</summary>
-    private static Version Norm(Version v) => new(v.Major, Math.Max(0, v.Minor), Math.Max(0, v.Build));
+    /// <summary>A missing part counts as 0: a tag has three or four parts, an assembly version always four.</summary>
+    internal static Version Norm(Version v) => new(v.Major, Math.Max(0, v.Minor), Math.Max(0, v.Build), Math.Max(0, v.Revision));
 
     /// <summary>
     /// Creates an isolated staging directory under <c>%TEMP%\AmericasLauncherUpdate</c> so concurrent
