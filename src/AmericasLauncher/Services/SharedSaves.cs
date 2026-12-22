@@ -145,8 +145,32 @@ internal sealed partial class SharedSaves(string root)
     // Recheck after any prompts, downloads or archive extraction, immediately before the swap.
     internal void Replace(string ready, string target, string asideSuffix)
     {
-        if (Protects(target)) throw new IOException("Cannot replace a shared saves folder. " + target);
-        FolderSwap.Replace(ready, target, asideSuffix, keepAside: true);
+        using var mutation = BeginPrivateMutation();
+        mutation.Replace(ready, target, asideSuffix);
+    }
+
+    // All automatic save targets use the same lease. A custom source or another
+    // runner can name the same folder, and another launcher can use different options.
+    internal PrivateMutation BeginPrivateMutation() => new(this, Lock());
+
+    internal sealed class PrivateMutation(SharedSaves store, FileStream gate) : IDisposable
+    {
+        internal void VerifyTarget(string target)
+        {
+            ObjectDisposedException.ThrowIf(!gate.CanRead, this);
+            var protects = store.Protection();
+            if (protects(target) || protects(RunnerCleanup.ResolveFolderAliases(target)))
+                throw new IOException("Cannot replace a shared saves folder. " + target);
+        }
+
+        internal void Replace(string ready, string target, string asideSuffix)
+        {
+            VerifyTarget(target);
+            VerifyTarget(target + asideSuffix);
+            FolderSwap.Replace(ready, target, asideSuffix, keepAside: true);
+        }
+
+        public void Dispose() => gate.Dispose();
     }
 
     // Runner junctions always point here. Only this one path changes when moving the data.
@@ -229,9 +253,10 @@ internal sealed partial class SharedSaves(string root)
         finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
     }
 
-    internal void Enable(List<Runner> runners, Runner? from)
+    internal void Enable(List<Runner> runners, Runner? from, Action? confirm = null)
     {
         using var gate = Lock();
+        confirm?.Invoke();
         var saved = FinishPendingChange(Read());
         if (saved == null && Path.Exists(root))
             throw new IOException("The shared saves directory already exists without its sharing record. Keep its contents and check " + root);
@@ -256,7 +281,9 @@ internal sealed partial class SharedSaves(string root)
 
         // Write the full undo list before the first rename. If the launcher closes during either
         // transition, Turn off can finish it without guessing which runners had already switched.
-        var state = (saved ?? Start(from!)) with { Runners = runners, Switching = true, Previous = null };
+        var retained = saved ?? Start(from!);
+        confirm?.Invoke();
+        var state = retained with { Runners = runners, Switching = true, Previous = null };
         Write(Index, state);
         try
         {
@@ -402,23 +429,69 @@ internal sealed partial class SharedSaves(string root)
             if (member == null) return null;
         }
         var gate = Lock();
+        try { return StartMemberPlay(Read()!, member.Id, name, currentFolder(), playId ?? id, gate); }
+        catch
+        {
+            gate.Dispose();
+            throw;
+        }
+    }
+
+    // Used for ordinary default Vodka, including another launcher whose discovery already agrees. Keep the lock even
+    // for a private writer so a second launcher cannot enable sharing mid-game.
+    internal IDisposable BeginVerifiedPlay(string id, string name, string? endpoint)
+    {
+        var gate = Lock();
         try
         {
-            var state = Read()!;
-            var runner = state.Runners.Single(r => r.Id == member.Id);
-            if (state.Moving != null || state.Restoring != null)
-                throw new IOException("Open Save → Folders and use the move button beside Shared saves to finish the interrupted operation.");
-            if (state.Switching || !PathsEqual.Equals(currentFolder(), runner.Folder)
-                || !SaveJunction.PointsTo(runner.Folder, Folder) || !Directory.Exists(DataFolder(state)))
-                throw new IOException("Check the shared save folder for " + name + ". " + runner.Folder);
-            var before = SaveScanner.ReadSlots(DataFolder(state)).Select(s => s.Identity).ToHashSet();
-            return _active = new PlaySession(this, gate, state, before, new Source(playId ?? id, name));
+            var state = Read();
+            if (state == null)
+            {
+                if (!DefinitelyMissing(root) || !DefinitelyMissing(Index))
+                    throw new IOException("Cannot verify the shared saves record. Check " + Index);
+                if (endpoint != null) FolderTransfer.CheckPath(endpoint);
+                return gate;
+            }
+
+            if (state.Busy || !Directory.Exists(DataFolder(state)))
+                throw new IOException("Finish shared saves recovery before playing.");
+            var member = state.Runners.FirstOrDefault(r => r.Id == id)
+                ?? state.Runners.FirstOrDefault(r => PathsEqual.Equals(r.Folder, endpoint));
+            if (member != null) return StartMemberPlay(state, member.Id, name, endpoint, id, gate);
+
+            if (endpoint == null || ProtectionFor(state)(endpoint))
+                throw new IOException("Cannot verify the Vodka saves folder while using shared saves.");
+            // Refuse an unmatched alias. Check both sides so a shared location
+            // reached through a parent junction cannot look independent.
+            FolderTransfer.CheckPath(endpoint);
+            FolderTransfer.CheckPath(DataFolder(state));
+            return gate;
         }
         catch
         {
             gate.Dispose();
             throw;
         }
+    }
+
+    private static bool DefinitelyMissing(string path)
+    {
+        try { File.GetAttributes(path); return false; }
+        catch (FileNotFoundException) { return true; }
+        catch (DirectoryNotFoundException) { return true; }
+    }
+
+    private PlaySession StartMemberPlay(State state, string memberId, string name, string? endpoint,
+        string playId, FileStream gate)
+    {
+        var runner = state.Runners.Single(r => r.Id == memberId);
+        if (state.Moving != null || state.Restoring != null)
+            throw new IOException("Open Save → Folders and use the move button beside Shared saves to finish the interrupted operation.");
+        if (state.Switching || !PathsEqual.Equals(endpoint, runner.Folder)
+            || !SaveJunction.PointsTo(runner.Folder, Folder) || !Directory.Exists(DataFolder(state)))
+            throw new IOException("Check the shared save folder for " + name + ". " + runner.Folder);
+        var before = SaveScanner.ReadSlots(DataFolder(state)).Select(s => s.Identity).ToHashSet();
+        return _active = new PlaySession(this, gate, state, before, new Source(playId, name));
     }
 
     private sealed class PlaySession(SharedSaves store, FileStream gate, State state, HashSet<string> before, Source source) : IDisposable

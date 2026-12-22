@@ -27,8 +27,16 @@ public static class LeonidaService
         "xinput1_4.dll", "vise_core.dll", "vise.ini", "vise-bundle.json",
         @"profiles\1.0.2.1.json", @"profiles\natives.1.0.2.1.json",
         @"plugins\LeonidaExchange.asi", @"plugins\vise-luau.asi", @"plugins\vise-mnk.asi", @"plugins\vise-vfs.asi",
-        @"LeonidaExchange\leonida_exchange.luau", @"scripts\leonida_exchange\icon.png",
+        @"LeonidaExchange\leonida_exchange.luau", @"scripts\leonida_exchange\icon.png", @"mods\LeonidaViseVodka.dll",
     ];
+
+    /// <summary>A path below the runner folder; on Linux with its separators and the names already on disk.</summary>
+    private static string At(string folder, string relative) =>
+#if AVALONIA
+        ModInstallers.Under(folder, relative);
+#else
+        Path.Combine(folder, relative);
+#endif
 
     public sealed record Release(string Tag, string ZipUrl, string Sha256);
 
@@ -132,21 +140,33 @@ public static class LeonidaService
     {
         var candidates = FixedFiles.Concat(LibFiles(packageDir)).ToList();
         var existing = LoadManifest(runner);
-        var before = candidates.ToDictionary(c => c, c => File.Exists(Path.Combine(runnerDir, c)), StringComparer.OrdinalIgnoreCase);
+        var before = candidates.ToDictionary(c => c, c => File.Exists(At(runnerDir, c)), StringComparer.OrdinalIgnoreCase);
         var backupsRoot = Path.Combine(runnerDir, "Leonida-backups");
         var backupsBefore = Directory.Exists(backupsRoot) ? Directory.GetDirectories(backupsRoot).ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>();
 
         var script = Path.Combine(packageDir, "Install.ps1");
         var output = new List<string>();
-        int code = await ProcessRunner.RunAsync("powershell.exe",
+        int code;
+#if AVALONIA
+        // No PowerShell on Linux: the installer's checks and copies are done here.
+        void Say(string line) { lock (output) output.Add(line); log(line); }
+        try { await Task.Run(() => ModInstallers.Leonida(packageDir, exePath, runnerDir, ours: existing != null, Say)); code = 0; }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+        {
+            Say(ex.Message);
+            code = 1;
+        }
+#else
+        code = await ProcessRunner.RunAsync("powershell.exe",
             $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Runner \"{exePath}\"", packageDir, line =>
             {
                 lock (output) output.Add(line);
                 log(line);
             });
+#endif
         if (code != 0)
         {
-            log($"ERROR: Leonida Exchange install for {runner} failed (exit {code}).");
+            log($"ERROR: Leonida Exchange installation failed (exit {code}).");
             string last;
             lock (output) last = string.Join(Environment.NewLine, output.Where(l => l.Trim().Length > 0).TakeLast(12));
             return (false, string.IsNullOrWhiteSpace(last) ? $"The installer stopped with exit code {code}." : last);
@@ -162,7 +182,7 @@ public static class LeonidaService
         foreach (var rel in candidates)
         {
             if (manifest.Files.Any(f => string.Equals(f.Path, rel, StringComparison.OrdinalIgnoreCase))) continue;
-            var backup = backupDir == null ? null : Path.Combine(backupDir, rel);
+            var backup = backupDir == null ? null : At(backupDir, rel);
             manifest.Files.Add(new FileEntry
             {
                 Path = rel,
@@ -171,7 +191,7 @@ public static class LeonidaService
             });
         }
         SaveManifest(manifest);
-        log($"Leonida Exchange {tag} installed for {runner}.");
+        log($"Leonida Exchange {tag} installed.");
         return (true, "");
     }
 
@@ -190,11 +210,11 @@ public static class LeonidaService
     public static string Delete(string runner)
     {
         var m = LoadManifest(runner);
-        if (m == null) return $"{runner}: nothing installed by the launcher.";
+        if (m == null) return "Nothing installed by the launcher.";
         var removed = 0;
         foreach (var f in m.Files)
         {
-            var dst = Path.Combine(m.ExeDir, f.Path);
+            var dst = At(m.ExeDir, f.Path);
             if (!f.Existed)
             {
                 if (File.Exists(dst)) { File.Delete(dst); removed++; }
@@ -205,7 +225,7 @@ public static class LeonidaService
             }
         }
         File.Delete(ManifestPath(runner));
-        return $"{runner}: removed {removed} file(s); replaced files were restored.";
+        return $"Removed {removed} file(s). Replaced files were restored.";
     }
 
     /// <summary>The runners the launcher has installed Leonida into, with the installed tag.</summary>

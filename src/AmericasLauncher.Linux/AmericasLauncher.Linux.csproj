@@ -39,10 +39,13 @@
   <ItemGroup>
     <Compile Include="..\AmericasLauncher\Models\**\*.cs" LinkBase="Shared\Models" />
     <Compile Include="..\AmericasLauncher\Services\**\*.cs" LinkBase="Shared\Services"
-             Exclude="..\AmericasLauncher\Services\Localizer.Screen.cs;..\AmericasLauncher\Services\PersianMessageBox.cs;..\AmericasLauncher\Services\LarpCityDisplay.cs;..\AmericasLauncher\Services\ThemedMessageBox.cs;..\AmericasLauncher\Services\TooltipTemplateSelector.cs;..\AmericasLauncher\Services\RunningProcess.cs;..\AmericasLauncher\Services\SaveJunction.cs;..\AmericasLauncher\Services\ThemeService.cs" />
-    <Compile Include="..\AmericasLauncher\Controls\LarpCitySettingsTabs.cs;..\AmericasLauncher\Controls\ActionLabelConverter.cs;..\AmericasLauncher\Controls\LaunchContentConverter.cs;..\AmericasLauncher\Controls\RunnerTemplateSelector.cs;..\AmericasLauncher\Controls\PortwatchBrowser.xaml.cs" LinkBase="Shared\Controls" />
+             Exclude="..\AmericasLauncher\Services\Localizer.Screen.cs;..\AmericasLauncher\Services\PersianMessageBox.cs;..\AmericasLauncher\Services\LarpCityDisplay.cs;..\AmericasLauncher\Services\ThemedMessageBox.cs;..\AmericasLauncher\Services\TooltipTemplateSelector.cs;..\AmericasLauncher\Services\RunningProcess.cs;..\AmericasLauncher\Services\GuardedGameJob.cs;..\AmericasLauncher\Services\ShortcutService.cs;..\AmericasLauncher\Services\SaveJunction.cs;..\AmericasLauncher\Services\ThemeService.cs" />
+    <Compile Include="..\AmericasLauncher\Controls\LarpCitySettingsTabs.cs;..\AmericasLauncher\Controls\ActionLabelConverter.cs;..\AmericasLauncher\Controls\LaunchContentConverter.cs;..\AmericasLauncher\Controls\RunnerTemplateSelector.cs;..\AmericasLauncher\Controls\PortwatchBrowser.xaml.cs;..\AmericasLauncher\Controls\RunnerConsole.xaml.cs;..\AmericasLauncher\Controls\RunnerUpdates.xaml.cs" LinkBase="Shared\Controls" />
     <Compile Include="..\AmericasLauncher\MainWindow*.cs;..\AmericasLauncher\KeybindsWindow.xaml.cs;..\AmericasLauncher\LmbPanel.xaml.cs;..\AmericasLauncher\WelcomeSetupWindow.xaml.cs" LinkBase="Shared" />
     <Content Include="..\AmericasLauncher\Data\runners.json" Link="Data\runners.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\AmericasLauncher\assets\lmb\get-runtimes.ps1" Link="assets\lmb\get-runtimes.ps1">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <!-- A built-in copy of the runner list: used (and written back to Data) when Data/runners.json is missing or broken. -->
@@ -56,5 +59,24 @@
     <AvaloniaResource Include="..\AmericasLauncher\assets\americas-logo.ico" Link="assets\americas-logo.ico" />
     <AvaloniaResource Include="assets\fonts\*.ttf" />
   </ItemGroup>
+
+  <!-- BuildInfo.Commit: the commit this build came from, shown in Settings. "unknown" outside a git checkout. -->
+  <Target Name="WriteBuildCommit" BeforeTargets="CoreCompile">
+    <Exec Command="git rev-parse --short=12 HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true"
+          StandardOutputImportance="low" StandardErrorImportance="low" ContinueOnError="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_BuildCommit" />
+      <Output TaskParameter="ExitCode" PropertyName="_BuildCommitExit" />
+    </Exec>
+    <PropertyGroup>
+      <_BuildCommit Condition="'$(_BuildCommitExit)' != '0' Or '$(_BuildCommit)' == ''">unknown</_BuildCommit>
+      <_BuildCommitFile>$(IntermediateOutputPath)BuildCommit.g.cs</_BuildCommitFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_BuildCommitFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace AmericasLauncher%3B;internal static class BuildInfo { public const string Commit = &quot;$(_BuildCommit)&quot;%3B }" />
+    <ItemGroup>
+      <Compile Include="$(_BuildCommitFile)" />
+      <FileWrites Include="$(_BuildCommitFile)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

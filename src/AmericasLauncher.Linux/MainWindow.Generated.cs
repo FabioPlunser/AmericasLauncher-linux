@@ -43,9 +43,11 @@ public partial class MainWindow
     {
         if (sender is Avalonia.Controls.Primitives.ToggleButton b && b.IsChecked == true) ModsTab_Checked(sender, e);
     }
+    private void SteamSwitch_Changed_CheckedChanged(object? sender, RoutedEventArgs e) => SteamSwitch_Changed(sender, e);
 
     private RotateTransform LaunchGroupChevron => (RotateTransform)LaunchGroupChevronOwner.RenderTransform!;
     private TranslateTransform CnfConsoleThumbOffset => (TranslateTransform)CnfConsoleThumb.RenderTransform!;
     private TranslateTransform MiniXsConsoleThumbOffset => (TranslateTransform)MiniXsConsoleThumbOffsetOwner.RenderTransform!;
+    private TranslateTransform VodkaConsole3ThumbOffset => (TranslateTransform)VodkaConsole3Thumb.RenderTransform!;
     private TranslateTransform VodkaConsoleThumbOffset => (TranslateTransform)VodkaConsoleThumb.RenderTransform!;
 }

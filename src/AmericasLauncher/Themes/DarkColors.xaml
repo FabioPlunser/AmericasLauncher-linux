@@ -138,6 +138,8 @@
 
     <!-- Status -->
     <SolidColorBrush x:Key="Status.Success" Color="{StaticResource Color.Success}"/>
+    <!-- Play: Launch / Play on the runner cards, about as light as Accent.Blue (the Shortcut button beside it), a touch brighter to look even; white text (Text.OnAccent) ~4.1:1. -->
+    <SolidColorBrush x:Key="Accent.Play" Color="#179144"/>
     <SolidColorBrush x:Key="Status.Warning" Color="{StaticResource Color.Warning}"/>
     <SolidColorBrush x:Key="Status.Danger" Color="{StaticResource Color.Danger}"/>
     <SolidColorBrush x:Key="Status.Info" Color="{StaticResource Color.Info}"/>

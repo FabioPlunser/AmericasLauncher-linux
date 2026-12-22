@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 #if !AVALONIA
 using System.Windows;
@@ -37,6 +38,108 @@ public partial class MainWindow
     };
 
     private const string VodkaSkipIntroArg = "-skipToIIS";
+    private const string VodkaCardBudgetArg = "--card-budget";
+    private const string VodkaStreamBudgetArg = "--stream-budget";
+    private const int VodkaDefaultStreamBudget = 3400;
+
+    /// <summary>
+    /// The two Vodka budget fields, written as start arguments before "--". Stream budget starts at 3400 when not set
+    /// yet. VRAM limit (--card-budget) starts blank and writes nothing. A blank field writes no argument, so the game's
+    /// own default applies, and the box shows "Default".
+    /// </summary>
+    private void AddVodkaBudgetFields(StackPanel panel, RunnerProfile profile)
+    {
+        if (profile.Id != "vodka") return;
+        var args = VodkaArgs(_launchStore.Get(profile.Id)?.ExtraArgs ?? "");
+
+        var defaultStream = VodkaDefaultStreamBudget.ToString(CultureInfo.InvariantCulture);
+        var stream = VodkaArgValue(args, VodkaStreamBudgetArg);
+        if (stream == null)
+        {
+            SetVodkaBudget(profile, VodkaStreamBudgetArg, defaultStream);
+            stream = defaultStream;
+        }
+        AddBudgetField(panel, "Stream budget (MB)", "Vodka's --stream-budget. Blank: no argument, the game's own default.", stream,
+            input => SetVodkaBudget(profile, VodkaStreamBudgetArg, input.Trim()));
+
+        var card = VodkaArgValue(args, VodkaCardBudgetArg) ?? "";
+        AddBudgetField(panel, "VRAM limit (MB)", "Vodka's --card-budget. Blank: no argument, the game's own default.", card,
+            input => SetVodkaBudget(profile, VodkaCardBudgetArg, input.Trim()));
+    }
+
+    /// <summary>One budget field: left-aligned, narrower, with a smaller box and Apply button (the numbers stay readable).</summary>
+    private void AddBudgetField(StackPanel panel, string label, string hint, string value, Action<string> save)
+    {
+        var before = panel.Children.Count;
+        AddField(panel, label, hint, value, save, placeholder: "Default");
+        if (panel.Children[before] is not StackPanel row) return;
+        row.HorizontalAlignment = HorizontalAlignment.Left;
+        foreach (var line in row.Children.OfType<DockPanel>())
+        {
+            line.Width = 200;
+            line.HorizontalAlignment = HorizontalAlignment.Left;
+            foreach (var child in line.Children.OfType<Button>())
+            {
+                child.FontSize = 12;
+                child.Padding = new Thickness(8, 1, 8, 1);
+                child.Height = 26;
+            }
+            var boxes = line.Children.OfType<TextBox>().Concat(line.Children.OfType<Grid>().SelectMany(g => g.Children.OfType<TextBox>()));
+            foreach (var box in boxes)
+            {
+                box.FontSize = 12;
+                box.Padding = new Thickness(6, 0, 6, 0);
+                box.Height = 26;
+            }
+            foreach (var hintText in line.Children.OfType<Grid>().SelectMany(g => g.Children.OfType<TextBlock>()))
+                hintText.FontSize = 12;
+        }
+    }
+
+    private void SetVodkaBudget(RunnerProfile profile, string flag, string text)
+    {
+        int mb = 0;
+        if (text.Length > 0 && (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out mb) || mb < 1))
+        {
+            LocBox.Show("Enter a whole number of MB, or leave it blank.", "Vodka", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var options = _launchStore.Get(profile.Id);
+        var args = WithoutArg(VodkaArgs(options?.ExtraArgs ?? ""), flag);
+        if (text.Length > 0)
+        {
+            // Before "--": Vodka reads its own options there; the game's arguments come after it
+            var at = args.IndexOf("--");
+            var pair = new[] { flag, mb.ToString(CultureInfo.InvariantCulture) };
+            if (at < 0) args.AddRange(pair);
+            else args.InsertRange(at, pair);
+        }
+        SaveVodkaOptions(profile, new Dictionary<string, string>(options?.Env ?? new(), StringComparer.OrdinalIgnoreCase), string.Join(' ', args));
+    }
+
+    /// <summary>The value after an argument; "" when it has none, null when the argument is not there.</summary>
+    private static string? VodkaArgValue(List<string> args, string name)
+    {
+        var at = args.IndexOf(name);
+        if (at < 0) return null;
+        return at + 1 < args.Count && args[at + 1].All(char.IsDigit) ? args[at + 1] : "";
+    }
+
+    /// <summary>Drops one argument and its value.</summary>
+    private static List<string> WithoutArg(List<string> args, string name)
+    {
+        var kept = new List<string>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            if (args[i] == name)
+            {
+                if (i + 1 < args.Count && args[i + 1].All(char.IsDigit)) i++;
+                continue;
+            }
+            kept.Add(args[i]);
+        }
+        return kept;
+    }
 
     /// <summary>Adds the Vodka launch option checkboxes to the Game Settings dialog (2x3 grid + Skip intro below).</summary>
     private void AddVodkaToggles(StackPanel panel, RunnerProfile profile)

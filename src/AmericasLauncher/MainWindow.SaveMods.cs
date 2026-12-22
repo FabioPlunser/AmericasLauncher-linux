@@ -55,7 +55,7 @@ public partial class MainWindow
         catch { return false; }
     }
 
-    private string? DarnerDataHome() => DarnerFolders.Read(_config.NvidiaFolder).Data;
+    private string? DarnerDataHome() => DarnerFolders.Read(_config.DarnerFolder).Data;
     private string? FindSavesFolder() => FindSavesFolderIn(DarnerDataHome());
 
     private static string FileListText(string root, out int count, bool filesOnly, bool topLevelOnly = false)
@@ -126,12 +126,19 @@ public partial class MainWindow
         RefreshLeonidaPanel();
         RefreshMenyooPanel();
         RefreshKerosenePanel();
+        RefreshViceXPanel();
+        RefreshX3GpsPanel();
         RefreshAchievementsPanel();
         RefreshRadioPanel();
         RefreshModmeeState();
         RefreshVarIableState();
         RefreshSixmState();
+        RefreshVimpState();
         RefreshTrueKeysPanel();
+        RefreshPandaMartPanel();
+        RefreshJfPanel();
+        RefreshVisePanel();
+        RefreshOberDriverPanel();
         // The mods folder is never created here: it appears only when the runner makes it (or on install).
         _modsFolder = Path.Combine(VictoryHome(), "mods");
         ModsPathBox.Text = _modsFolder;
@@ -166,6 +173,7 @@ public partial class MainWindow
     {
         SetModsBox(CnfModsPathBox, CnfModsOpenButton, CnfModsPath, onlyWhenInstalled: true);
         SetModsBox(ModsCommunityPathBox, ModsCommunityOpenButton, CnfCommunityModsPath, onlyWhenInstalled: true);
+        SetModsBox(ModsLmbPathBox, ModsLmbOpenButton, LmbModsPath, onlyWhenInstalled: true);
         SetModsBox(ModsAmdPathBox, ModsAmdOpenButton, CnfAmdModsPath, onlyWhenInstalled: true);
         SetModsBox(ModsGimzzyPathBox, ModsGimzzyOpenButton, CnfGimzzyModsPath, onlyWhenInstalled: true);
     }
@@ -184,6 +192,16 @@ public partial class MainWindow
 
     private void ModsCommunityClear_Click(object sender, RoutedEventArgs e) =>
         ClearModsFolder(CnfCommunityModsPath, "Larpcity (Community)", () => { _config.WorldSmithInstalled.Remove(WorldSmithKeyCommunity); _config.AchievementsInstalled.Remove("Community"); });
+
+    private void ModsLmbOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (Directory.Exists(LmbModsPath)) OpenFolder(LmbModsPath);
+    }
+
+    private void ModsLmbRefresh_Click(object sender, RoutedEventArgs e) => RefreshCnfModsBoxes();
+
+    private void ModsLmbClear_Click(object sender, RoutedEventArgs e) =>
+        ClearModsFolder(LmbModsPath, "Larp More Better", () => { _config.WorldSmithInstalled.Remove(WorldSmithKeyLmb); _config.AchievementsInstalled.Remove(AchKeyLmb); });
 
     private void ModsAmdOpen_Click(object sender, RoutedEventArgs e)
     {
@@ -240,10 +258,10 @@ public partial class MainWindow
     private bool DedicatedModsFolder(string folder)
     {
         var roots = new[] { VictoryHome(), VictoryBasedHome(), RunnerService.VodkaRootDirectory, CnfOriginalFolder,
-            CnfCommunityFolder, CnfAmdFolder, CnfGimzzyFolder, MiniXsService.Dir };
+            CnfCommunityFolder, LmbService.Root, CnfAmdFolder, CnfGimzzyFolder, MiniXsService.Dir };
         var installation = Paths.IsPortable && AtOrUnder(folder, Paths.DataHome) ? null : AppContext.BaseDirectory;
-        var protectedPaths = new[] { _config.GameFolder, _config.GameExe, Paths.Root, installation, VodkaDataHome(),
-            _config.NvidiaFolder, _config.ReVIctoryFolder, ReVIctoryLocalFolder, FoxHoundRoot,
+        var protectedPaths = new[] { _config.GameFolder, _config.GameExe, Paths.Root, installation, VodkaDataHome(), RedirectedVodkaRoot(_profiles.FirstOrDefault(IsVodkaOnly)),
+            _config.DarnerFolder, _config.ReVIctoryFolder, ReVIctoryLocalFolder, FoxHoundRoot,
             RunnerService.CustomCacheRoot, RunnerService.CustomRunnersRoot,
             Environment.GetEnvironmentVariable("VICTORY_DATA_DIR"), Environment.GetEnvironmentVariable("DARNER_DATA_DIR"),
             Environment.GetEnvironmentVariable("LARP_DATA_DIR"), Environment.GetEnvironmentVariable("LARP_MNK_BINDINGS") };
@@ -297,7 +315,6 @@ public partial class MainWindow
 
     // ---- Victory based runners: %LOCALAPPDATA%\victory\data\<TITLE_ID>\saves and %LOCALAPPDATA%\victory\mods ----
 
-    private string? _vicSavesFolder;
 
     // Match LaunchService's precedence without evaluating unrelated options or reading file
     // placeholders just because the player opened Save. Null and an empty value are distinct.
@@ -390,13 +407,45 @@ public partial class MainWindow
         return string.IsNullOrWhiteSpace(home) ? null : Path.Combine(home, "larp", "data");
     }
 
+    private string? GuardedVodkaRoot(RunnerProfile profile) =>
+        IsVodkaOnly(profile) && !Paths.IsPortable && string.IsNullOrWhiteSpace(RunnerService.VodkaRoot)
+            && VodkaOption(profile, "LARP_DATA_DIR") == null
+            ? Path.Combine(RunnerService.VodkaRootFor(profile), "data") : null;
+
+    private string? RedirectedVodkaRoot(RunnerProfile? profile)
+    {
+        if (!IsVodkaOnly(profile)) return null;
+        return VodkaDefaultSaves.RedirectedRoot(Paths.IsPortable, RunnerService.VodkaRoot,
+            VodkaOption(profile!, "LARP_DATA_DIR"), Path.Combine(RunnerService.VodkaRootFor(profile), "data"),
+            () => VodkaDataHome(profile));
+    }
+
+    private string? VodkaSavesFolder(bool forWrite = false)
+    {
+        if (RedirectedVodkaRoot(_profiles.FirstOrDefault(IsVodkaOnly)) is not { } root)
+            return FindSavesFolderIn(VodkaDataHome());
+        if (VodkaDefaultSaves.TitleFolder(root, _config.GameExe) is not { } title) return null;
+        var saves = Path.Combine(title, "saves");
+        return Directory.Exists(saves) && (!forWrite || VodkaDefaultSaves.CanWrite(saves, directory: true)) ? saves : null;
+    }
+
+    private string? VodkaSettingsFile(RunnerProfile? profile, bool pending = false)
+    {
+        profile ??= _profiles.FirstOrDefault(IsVodkaOnly);
+        if (RedirectedVodkaRoot(profile) is not { } root)
+            return VodkaDataHome(profile) is { } data ? Path.Combine(data, "7952987A", "settings.ini") : null;
+        if (VodkaDefaultSaves.TitleFolder(root, _config.GameExe) is not { } title) return null;
+        var path = Path.Combine(title, "settings.ini");
+        return (pending ? VodkaDefaultSaves.CanWaitForSettings(path) : VodkaDefaultSaves.CanWrite(path, directory: false)) ? path : null;
+    }
+
     private string? _vodkaSavesFolder;
 
     private void RefreshVodkaSavePage()
     {
         if (SaveVodkaPathBox == null) return;
-        var data = VodkaDataHome();
-        _vodkaSavesFolder = FindSavesFolderIn(data);
+        var data = RedirectedVodkaRoot(_profiles.FirstOrDefault(IsVodkaOnly)) ?? VodkaDataHome();
+        _vodkaSavesFolder = VodkaSavesFolder();
         SaveVodkaOpenButton.IsEnabled = _vodkaSavesFolder != null;
         if (data == null)
         {
@@ -425,30 +474,90 @@ public partial class MainWindow
         else LocBox.Show("The save folder is gone. Start Vodka once, then press Refresh.", "Open save folder", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private void RefreshVictorySavePage()
+    private string? _lmbSavesFolder;
+
+    /// <summary>LMB keeps its data in %LOCALAPPDATA%\larp-more-better\data\7952987A\saves (the title folder is found as for the others).</summary>
+    private static string LmbDataHome() => Path.Combine(LmbService.Root, "data");
+
+    private void RefreshLmbSavePage()
     {
-        if (SaveVicPathBox == null) return;
-        var data = Path.Combine(VictoryBasedHome(), "data");
-        _vicSavesFolder = FindSavesFolderIn(data);
-        SaveVicOpenButton.IsEnabled = _vicSavesFolder != null;
-        if (_vicSavesFolder == null)
+        if (SaveLmbPathBox == null) return;
+        var data = LmbDataHome();
+        _lmbSavesFolder = FindSavesFolderIn(data);
+        SaveLmbOpenButton.IsEnabled = _lmbSavesFolder != null;
+        if (_lmbSavesFolder == null)
         {
-            SaveVicPathBox.Text = Path.Combine(data, "<TITLE_ID>", "saves");
-            SaveVicInfoText.Text = "No save folder yet. Run a Victory-based runner once; the folder is created automatically.";
-            SaveVicInfoText.Visibility = Visibility.Visible;
+            SaveLmbPathBox.Text = Path.Combine(data, "<TITLE_ID>", "saves");
+            SaveLmbInfoText.Text = "Not found yet. Run Configure and start the game once so its data\\TITLE_ID\\saves folder is created, then press Refresh.";
+            SaveLmbInfoText.Visibility = Visibility.Visible;
             return;
         }
-        SaveVicPathBox.Text = _vicSavesFolder;
-        SaveVicInfoText.Visibility = Visibility.Collapsed;
+        SaveLmbPathBox.Text = _lmbSavesFolder;
+        SaveLmbInfoText.Visibility = Visibility.Collapsed;
     }
 
-    private void SaveVicRefresh_Click(object sender, RoutedEventArgs e) => RefreshVictorySavePage();
+    private void SaveLmbRefresh_Click(object sender, RoutedEventArgs e) => RefreshLmbSavePage();
 
-    private void SaveVicOpen_Click(object sender, RoutedEventArgs e)
+    private void SaveLmbOpen_Click(object sender, RoutedEventArgs e)
     {
-        RefreshVictorySavePage();
-        if (_vicSavesFolder != null && Directory.Exists(_vicSavesFolder)) OpenFolder(_vicSavesFolder);
-        else LocBox.Show("The save folder is gone. Start a Victory based runner once, then press Refresh.", "Open save folder", MessageBoxButton.OK, MessageBoxImage.Information);
+        RefreshLmbSavePage();
+        if (_lmbSavesFolder != null && Directory.Exists(_lmbSavesFolder)) OpenFolder(_lmbSavesFolder);
+        else LocBox.Show("The save folder is gone. Start the game once, then press Refresh.", "Open save folder", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private string? _bogdySavesFolder;
+    private string? _rdnaSavesFolder;
+
+    private void RefreshBogdySavePage()
+    {
+        if (SaveBogdyPathBox == null) return;
+        var data = RunnerSaveSources().FirstOrDefault(s => s.RunnerId == "victory-bogdy")?.Hint ?? Path.Combine(BogdyPackage.Root, "data");
+        _bogdySavesFolder = FindSavesFolderIn(data);
+        SaveBogdyOpenButton.IsEnabled = _bogdySavesFolder != null;
+        if (_bogdySavesFolder == null)
+        {
+            SaveBogdyPathBox.Text = Path.Combine(data, "<TITLE_ID>", "saves");
+            SaveBogdyInfoText.Text = "No save folder yet. Start VIctory - Bogdy once; the folder is created automatically.";
+            SaveBogdyInfoText.Visibility = Visibility.Visible;
+            return;
+        }
+        SaveBogdyPathBox.Text = _bogdySavesFolder;
+        SaveBogdyInfoText.Visibility = Visibility.Collapsed;
+    }
+
+    private void SaveBogdyRefresh_Click(object sender, RoutedEventArgs e) => RefreshBogdySavePage();
+
+    private void SaveBogdyOpen_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshBogdySavePage();
+        if (_bogdySavesFolder != null && Directory.Exists(_bogdySavesFolder)) OpenFolder(_bogdySavesFolder);
+        else LocBox.Show("The save folder is gone. Start VIctory - Bogdy once, then press Refresh.", "Open save folder", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void RefreshRdnaSavePage()
+    {
+        if (SaveRdnaPathBox == null) return;
+        var data = RunnerSaveSources().FirstOrDefault(s => s.RunnerId == "vodka-rdna")?.Hint ?? FamilyDataFolder("vodka-rdna");
+        _rdnaSavesFolder = FindSavesFolderIn(data);
+        SaveRdnaOpenButton.IsEnabled = _rdnaSavesFolder != null;
+        if (_rdnaSavesFolder == null)
+        {
+            SaveRdnaPathBox.Text = Path.Combine(data, "<TITLE_ID>", "saves");
+            SaveRdnaInfoText.Text = "No save folder yet. Start Vodka-RDNA once; the folder is created automatically.";
+            SaveRdnaInfoText.Visibility = Visibility.Visible;
+            return;
+        }
+        SaveRdnaPathBox.Text = _rdnaSavesFolder;
+        SaveRdnaInfoText.Visibility = Visibility.Collapsed;
+    }
+
+    private void SaveRdnaRefresh_Click(object sender, RoutedEventArgs e) => RefreshRdnaSavePage();
+
+    private void SaveRdnaOpen_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshRdnaSavePage();
+        if (_rdnaSavesFolder != null && Directory.Exists(_rdnaSavesFolder)) OpenFolder(_rdnaSavesFolder);
+        else LocBox.Show("The save folder is gone. Start Vodka-RDNA once, then press Refresh.", "Open save folder", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private string? _vicModsFolder;

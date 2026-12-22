@@ -76,8 +76,7 @@ public partial class MainWindow
     ];
 
     // Do not fall back to a stale settings file if the selected data folder has no settings yet.
-    private string? VodkaGameSettingsPath => VodkaDataHome(Selected is { } s && IsVodka(s) ? s : null) is { } data
-        ? Path.Combine(data, "7952987A", "settings.ini") : null;
+    private string? VodkaGameSettingsPath => VodkaSettingsFile(Selected is { } s && IsVodka(s) ? s : null);
 
     private static string? ReadGameValue(string text, string key)
     {
@@ -99,6 +98,9 @@ public partial class MainWindow
     private void VodkaGameSettings_Click(object sender, RoutedEventArgs e)
     {
         Opened("vodkasettings");   // the New badge beside the button goes away once it is opened
+        var profile = Selected is { } selected && IsVodka(selected) ? selected : _profiles.FirstOrDefault(IsVodkaOnly);
+        var log = _runnerLogs.WriterFor(VodkaKey(profile));
+        var redirected = RedirectedVodkaRoot(profile);
         var path = VodkaGameSettingsPath;
         if (path == null)
         {
@@ -121,7 +123,11 @@ public partial class MainWindow
         stack.Children.Add(Txt("Changes are saved at once. The game reads most of them while it runs.", 12, "Text.Secondary"));
 
         if (Selected is { } vodkaProfile && IsVodka(vodkaProfile))
+        {
+            // Skip intro is the last toggle; the two budget fields follow it, and Resolution comes after them.
             AddVodkaToggles(stack, vodkaProfile);
+            AddVodkaBudgetFields(stack, vodkaProfile);
+        }
 
         // The resolution sits right after Window mode.
         void AddResolution()
@@ -139,12 +145,75 @@ public partial class MainWindow
                 if (_config.Resolution.GetValueOrDefault(VodkaKey(Selected), "default") == value) return;
                 _config.Resolution[VodkaKey(Selected)] = value;
                 _configService.Save(_config);
-                Log($"Vodka resolution: {(value == "default" ? "the game's saved setting" : value)}. It applies from the next launch.");
+                log($"Resolution: {(value == "default" ? "the game's saved setting" : value)}. It applies from the next launch.");
             };
             stack.Children.Add(resolution);
         }
 
-        foreach (var setting in GameSettings)
+        // Vodka writes the same annotated settings.ini as the other larp-based runners ("; Values: ..." above each key):
+        // when it does, its own options and choices are shown. The list above is kept for a file without annotations.
+        // Its resolution is left out: the launcher's Resolution above is passed at launch (LARP_RESOLUTION) and wins over it.
+        var annotated = CnfIni.Rows(text).Where(r => r.Setting != null && r.Key != "resolution")
+            .GroupBy(r => (r.Section, r.Key)).Select(g => g.Last()).ToList();
+        if (annotated.Count > 0)
+        {
+            if (!annotated.Any(r => r.Key == "display_mode")) AddResolution();
+            string? heading = null;
+            foreach (var row in annotated.OrderBy(r => r.Section == "picture" ? 0 : 1))
+            {
+                if (row.Section != "picture" && heading == null)
+                    stack.Children.Add(Txt("Other settings", 13, "Text.Heading"));
+                if (row.Section != "picture" && heading != row.Section)
+                {
+                    heading = row.Section;
+                    if (row.Section == "untested")
+                        stack.Children.Add(Txt("Untested: read by the title, their effect here is not known", 12, "Text.Secondary"));
+                }
+                var setting = row.Setting!;
+                var (section, key, stored) = (row.Section, row.Key, row.Value);
+                bool Save(string value)
+                {
+                    try { CnfIni.Save(path, section, key, value, stored); stored = value; return true; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                    {
+                        log($"Game settings: {ex.Message}");
+                        return false;
+                    }
+                }
+                stack.Children.Add(Txt(setting.Label, 13, "Text.Body"));
+                if (setting.FreeForm)
+                {
+                    // A value of the user's own, such as a folder: typed, then applied.
+                    var line = new DockPanel { Margin = new Thickness(0, 4, 0, 10), ToolTip = setting.Hint };
+                    var apply = new Button { Content = "Apply", Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(6, 0, 0, 0) };
+                    DockPanel.SetDock(apply, Dock.Right);
+                    var field = new TextBox { Text = stored, VerticalContentAlignment = VerticalAlignment.Center };
+                    apply.Click += (_, _) =>
+                    {
+                        var value = field.Text.Trim();
+                        if (value.Length == 0) value = "default";
+                        if (value != stored && !Save(value)) field.Text = stored;
+                    };
+                    line.Children.Add(apply);
+                    line.Children.Add(field);
+                    stack.Children.Add(line);
+                    continue;
+                }
+                var box = new ComboBox { Style = (Style)FindResource("ModernComboBox"), Margin = new Thickness(0, 4, 0, 10), ToolTip = setting.Hint };
+                foreach (var (value, label) in setting.Values) box.Items.Add(new ComboBoxItem { Content = label, Tag = value });
+                ComboBoxItem Item(string value) => box.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == value)
+                    ?? (ComboBoxItem)box.Items[box.Items.Add(new ComboBoxItem { Content = value, Tag = value })]!;
+                box.SelectedItem = Item(stored);
+                box.SelectionChanged += (_, _) =>
+                {
+                    if (!ready || box.SelectedItem is not ComboBoxItem { Tag: string value } || value == stored) return;
+                    if (!Save(value)) box.SelectedItem = Item(stored);
+                };
+                stack.Children.Add(box);
+                if (key == "display_mode") AddResolution();
+            }
+        }
+        else foreach (var setting in GameSettings)
         {
             var current = ReadGameValue(text, setting.Key) ?? "default";
             var box = new ComboBox { Style = (Style)FindResource("ModernComboBox"), Margin = new Thickness(0, 4, 0, 10) };
@@ -154,8 +223,10 @@ public partial class MainWindow
             box.SelectionChanged += (_, _) =>
             {
                 if (!ready || box.SelectedItem is not string value) return;
+                if (!string.Equals(path, VodkaGameSettingsPath, StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(redirected, RedirectedVodkaRoot(profile), StringComparison.OrdinalIgnoreCase)) return;
                 try { WriteGameValue(path, setting.Key, value); }
-                catch (IOException ex) { Log($"Game settings: {ex.Message}"); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log($"Game settings: {ex.Message}"); }
             };
             stack.Children.Add(Txt(setting.Label, 13, "Text.Body"));
             stack.Children.Add(box);
@@ -163,14 +234,10 @@ public partial class MainWindow
         }
 
         var win = NewDialog("Game Settings", 560, 620);
-        win.SizeToContent = SizeToContent.Height;
         var close = new Button { Content = "Close", Style = (Style)FindResource("SecondaryButton"),
             Padding = new Thickness(18, 8, 18, 8), IsDefault = true, IsCancel = true };
         close.Click += (_, _) => win.Close();
-        win.Content = DialogLayout(new UIElement[]
-        {
-            new ScrollViewer { Content = stack, MaxHeight = 520, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-        }, close);
+        win.Content = DialogLayout(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, close);
         win.Loaded += (_, _) => { ready = true; close.Focus(); };
         win.ShowDialog();
     }

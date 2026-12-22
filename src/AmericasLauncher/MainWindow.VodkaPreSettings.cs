@@ -26,7 +26,11 @@ public partial class MainWindow
     private void VodkaPreSettings_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } profile || !IsVodka(profile)) return;
+        ShowVodkaPreSettings(profile);
+    }
 
+    private void ShowVodkaPreSettings(RunnerProfile profile)
+    {
         var win = NewDialog("Use Pre-Settings - " + profile.Name, 500, 250);
         var status = Txt("Choose your graphics card. The runtime files, launch options and game settings are set for it.",
             13, "Text.Body");
@@ -68,6 +72,7 @@ public partial class MainWindow
 
     private async Task ApplyPreSettingsAsync(Window owner, RunnerProfile profile, bool nvidia, TextBlock status, Action<bool> setBusy)
     {
+        var log = _runnerLogs.WriterFor(profile.Id);
         setBusy(true);
         try
         {
@@ -77,7 +82,7 @@ public partial class MainWindow
             var missing = wanted.Where(key =>
             {
                 var runtime = VodkaRuntimes.First(r => r.Key == key);
-                return dir == null || !File.Exists(Path.Combine(dir, MarkerOf(runtime)));
+                return dir == null || !RuntimeInstalled(dir, runtime);
             }).ToArray();
             if (missing.Length > 0)
             {
@@ -100,13 +105,17 @@ public partial class MainWindow
             {
                 status.Text = "Setting up Pre-Settings. Applying the NVIDIA profile…";
                 try { status.Text = await ApplyVodkaProfileAsync(owner, profile); }
-                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { Log("Pre-settings: NVIDIA profile cancelled."); }
-                catch (Exception ex) { Log("Pre-settings: NVIDIA profile was not applied: " + ex.Message); }
+                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { log("Pre-settings: NVIDIA profile cancelled."); }
+                catch (Exception ex) { log("Pre-settings: NVIDIA profile was not applied: " + ex.Message); }
             }
 
             // 4. Game settings (settings.ini): now if the file exists, otherwise as soon as the game creates it.
             var values = PreSettingsGameValues(nvidia);
-            var path = PreSettingsGamePath(profile);
+            var path = VodkaSettingsFile(profile, pending: true);
+            var redirected = RedirectedVodkaRoot(profile);
+            bool Confirmed(bool pending) => redirected == null ||
+                string.Equals(redirected, RedirectedVodkaRoot(profile), StringComparison.OrdinalIgnoreCase)
+                && string.Equals(path, VodkaSettingsFile(profile, pending), StringComparison.OrdinalIgnoreCase);
             if (path == null)
             {
                 status.Text = "Could not find the Vodka data folder. Check LARP_DATA_DIR in Launch Options.";
@@ -114,18 +123,19 @@ public partial class MainWindow
             }
             if (File.Exists(path))
             {
+                if (!Confirmed(false)) throw new IOException("The selected Vodka settings file changed.");
                 WritePreSettingsValues(path, values);
                 status.Text = "Setup complete. You can start the game now.";
             }
             else
             {
-                StartPreSettingsWait(path, values);
+                StartPreSettingsWait(path, values, Confirmed, log);
                 status.Text = "Setup complete. Start the game once: its graphics settings are written as soon as the game creates its settings file.";
             }
         }
         catch (Exception ex)
         {
-            Log("ERROR: Pre-settings: " + ex.Message);
+            log("ERROR: Pre-settings: " + ex.Message);
             status.Text = "Pre-Settings did not finish: " + ex.Message;
         }
         finally
@@ -179,35 +189,37 @@ public partial class MainWindow
         return values;
     }
 
-    private string? PreSettingsGamePath(RunnerProfile profile) =>
-        VodkaDataHome(profile) is { } data ? Path.Combine(data, "7952987A", "settings.ini") : null;
-
     private static void WritePreSettingsValues(string path, Dictionary<string, string> values)
     {
         foreach (var (key, value) in values) WriteGameValue(path, key, value);
     }
 
-    private void StartPreSettingsWait(string path, Dictionary<string, string> values)
+    private void StartPreSettingsWait(string path, Dictionary<string, string> values, Func<bool, bool> confirmed, Action<string> log)
     {
         _preSettingsWait?.Cancel();
         var cts = new System.Threading.CancellationTokenSource();
         _preSettingsWait = cts;
-        _ = WaitForPreSettingsFileAsync(path, values, cts.Token);
+        _ = WaitForPreSettingsFileAsync(path, values, confirmed, log, cts.Token);
     }
 
-    private async Task WaitForPreSettingsFileAsync(string path, Dictionary<string, string> values, System.Threading.CancellationToken token)
+    private async Task WaitForPreSettingsFileAsync(string path, Dictionary<string, string> values, Func<bool, bool> confirmed, Action<string> log, System.Threading.CancellationToken token)
     {
         try
         {
-            while (!File.Exists(path)) await Task.Delay(2000, token);
+            while (!File.Exists(path))
+            {
+                if (!confirmed(true)) throw new IOException("The selected Vodka settings file changed.");
+                await Task.Delay(2000, token);
+            }
             // Give the game a moment to finish writing its first file, then change the values.
             await Task.Delay(3000, token);
             for (var attempt = 1; ; attempt++)
             {
+                if (!confirmed(false)) throw new IOException("The selected Vodka settings file changed.");
                 try
                 {
                     WritePreSettingsValues(path, values);
-                    Log("Pre-settings: the graphics settings are written to the game's settings.ini.");
+                    log("Pre-settings: the graphics settings are written to the game's settings.ini.");
                     return;
                 }
                 catch (IOException) when (attempt < 15)
@@ -218,6 +230,9 @@ public partial class MainWindow
             }
         }
         catch (OperationCanceledException) { }
-        catch (IOException ex) { Log("Pre-settings: could not write settings.ini: " + ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            log("Pre-settings: could not write settings.ini: " + ex.Message);
+        }
     }
 }

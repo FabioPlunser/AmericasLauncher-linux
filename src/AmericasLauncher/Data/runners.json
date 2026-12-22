@@ -126,7 +126,7 @@
     }
   },
   {
-    "id": "nvidia",
+    "id": "darner",
     "name": "Darner (Old Nvidia-VIctory)",
     "gitUrl": "https://git.gtahub.st/TrustNo1/Darner.git",
     "dependencies": [
@@ -376,7 +376,7 @@
   {
     "id": "victory-bogdy",
     "name": "VIctory - Bogdy",
-    "gitUrl": "https://git.gtahub.st/ByBogdy/victory-bogdy.git",
+    "gitUrl": "https://git.victorybogdy.com/victory-bogdy/victory-bogdy.git",
     "branch": "main",
     "dependencies": [],
     "buildCommands": [

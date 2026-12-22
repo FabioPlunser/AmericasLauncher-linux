@@ -57,7 +57,7 @@ public partial class MainWindow
     private bool CanResetDirectory(string path)
     {
         if (!Directory.Exists(path) || !AtOrUnder(path, Paths.DataHome) || ProtectedStoragePath(path)) return false;
-        foreach (var other in new[] { _config.GameFolder, _config.GameExe, _config.NvidiaFolder, _config.ReVIctoryFolder,
+        foreach (var other in new[] { _config.GameFolder, _config.GameExe, _config.DarnerFolder, _config.ReVIctoryFolder,
                      RunnerService.CustomCacheRoot, RunnerService.CustomRunnersRoot, RunnerService.VodkaRoot })
         {
             if (AtOrUnder(path, other) || AtOrUnder(other, path)) return false;

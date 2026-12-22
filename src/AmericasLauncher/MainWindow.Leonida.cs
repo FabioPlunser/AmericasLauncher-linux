@@ -22,7 +22,7 @@ public partial class MainWindow
 {
     /// <summary>The runners the card offers, by their names in MenyooRunners().</summary>
     private static readonly string[] LeonidaRunnerNames =
-        ["Vodka", "Vodka-RDNA", "VIctory - Bogdy", "Larpcity (Community)", "Larp-AMD"];
+        ["Vodka", "Vodka-RDNA", "VIctory - Bogdy", "Larpcity (Community)", "Larp More Better", "Larp-AMD"];
 
     private bool _lxBusy;
 
@@ -102,7 +102,10 @@ public partial class MainWindow
             http.DefaultRequestHeaders.UserAgent.ParseAdd("AmericasLauncher");
             var release = await LeonidaService.LatestAsync(http);
             var work = Path.Combine(Path.GetTempPath(), "AmericasLauncher", "leonida");
-            var package = await LeonidaService.DownloadAndExtractAsync(http, release, work, Log);
+            var package = await LeonidaService.DownloadAndExtractAsync(http, release, work, line =>
+            {
+                foreach (var target in list) ModLog(target.Name).Write(line);
+            });
             var failures = new List<string>();
             foreach (var runner in list)
             {
@@ -110,7 +113,7 @@ public partial class MainWindow
                 var dir = runner.ExeDir();
                 if (exe == null || dir == null || !File.Exists(exe)) continue;
                 LeonidaStatusText.Text = $"Installing {release.Tag} for {runner.Name}...";
-                var (ok, detail) = await LeonidaService.InstallAsync(package, runner.Name, dir, exe, release.Tag, Log);
+                var (ok, detail) = await LeonidaService.InstallAsync(package, runner.Name, dir, exe, release.Tag, ModLog(runner.Name).Write);
                 if (!ok) failures.Add($"{runner.Name}:{Environment.NewLine}{detail}");
             }
             if (failures.Count > 0)
@@ -121,7 +124,6 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Log("ERROR: Leonida Exchange: " + ex.Message);
             LocBox.Show("Leonida Exchange could not be installed:" + Environment.NewLine + ex.Message,
                 "Leonida Exchange", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -139,7 +141,7 @@ public partial class MainWindow
         var runners = MenyooRunners().Where(r => installed.Contains(r.Name)).Where(r => ExeOf(r) is { } x && File.Exists(x)).ToList();
         if (runners.Count == 0)
         {
-            Log("Leonida Exchange: no installed runner was found to update.");
+            LeonidaStatusText.Text = "Leonida Exchange: no installed runner was found to update.";
             return;
         }
         await LeonidaInstallAsync(runners);
@@ -168,7 +170,7 @@ public partial class MainWindow
                 errors.Add($"{name}: close the game first.");
                 continue;
             }
-            try { Log("Leonida Exchange: " + LeonidaService.Delete(name)); }
+            try { ModLog(name).Write("Leonida Exchange: " + LeonidaService.Delete(name)); }
             catch (Exception ex) { errors.Add($"{name}: {ex.Message}"); }
         }
         RefreshLeonidaPanel();

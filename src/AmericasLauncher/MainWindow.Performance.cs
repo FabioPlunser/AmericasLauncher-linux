@@ -31,7 +31,7 @@ public partial class MainWindow
         {
             var (path, version) = key switch
             {
-                "nvidia" => (NvidiaExe, _config.NvidiaTag),
+                "darner" => (DarnerExe, _config.DarnerTag),
                 "revictory" => (ReVIctoryExe, _config.ReVIctoryTag),
                 "minixs" => (MiniXsService.Exe, ""),
                 "cnf:community" => (CnfCommunityFolder, _config.CnfCommunityTag),

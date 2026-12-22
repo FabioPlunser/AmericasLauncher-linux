@@ -197,21 +197,17 @@ public partial class MainWindow
             {
                 if (!ready || box.SelectedItem is not string value) return;
                 try { WriteGameValue(path, key, value); }
-                catch (IOException ex) { Log($"Game settings: {ex.Message}"); }
+                catch (IOException ex) { BogdyLog($"Game settings: {ex.Message}"); }
             };
             stack.Children.Add(Txt(BogdyLabel(row.Key), 13, "Text.Body"));
             stack.Children.Add(box);
         }
 
         var win = NewDialog("Game Settings", 560, 620);
-        win.SizeToContent = SizeToContent.Height;
         var close = new Button { Content = "Close", Style = (Style)FindResource("SecondaryButton"),
             Padding = new Thickness(18, 8, 18, 8), IsDefault = true, IsCancel = true };
         close.Click += (_, _) => win.Close();
-        win.Content = DialogLayout(new UIElement[]
-        {
-            new ScrollViewer { Content = stack, MaxHeight = 520, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-        }, close);
+        win.Content = DialogLayout(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, close);
         win.Loaded += (_, _) => { ready = true; close.Focus(); };
         win.ShowDialog();
     }

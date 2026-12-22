@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // What behaves differently on Linux. Run on Linux: dotnet run --project tests/LinuxChecks
-// An argument names a downloaded get-runtimes.ps1 of Vodka, to check that today's script can still be read.
+// An argument names a downloaded get-runtimes.ps1 of Vodka, to check that today's script can still be read;
+// a second one an unpacked Leonida Exchange release.
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -57,6 +58,60 @@ try
         var real = VodkaRuntimeDownload.Parse(File.ReadAllText(args[0]));
         Check(new[] { "D3D12", "SDL3", "DLSS", "DLSSRR", "DLSSINT8", "Streamline", "MFG", "FSR", "XeSS" }.All(real.ContainsKey),
             "today's get-runtimes.ps1 is read: " + string.Join(", ", real.Values.Select(c => $"{c.Key} {c.Files.Count}")));
+    }
+
+    // Vodka-RDNA's Shaders component has no pinned files: they come from Vodka's newest release and its SHA256SUMS.txt.
+    var release = Path.Combine(root, "vodka-win64.zip");
+    using (var zip = ZipFile.Open(release, ZipArchiveMode.Create))
+        foreach (var name in new[] { "shader-replace/00aa.pixel.dxil", "shader-replace/../../evil.dxil", "vodka.exe" })
+        {
+            using var w = new StreamWriter(zip.CreateEntry(name).Open());
+            w.Write(name);
+        }
+    File.WriteAllText(script, "$runtimes = @{\n    Shaders = @{\n        Folder = 'shader-replace'\n        LatestOgVodka = $true\n        Files = $shaderFiles\n    }\n}\n");
+    var releaseHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(release)));
+    asked.Clear();
+    VodkaRuntimeDownload.Fetch = (url, path, _) =>
+    {
+        asked.Add(url);
+        if (url.EndsWith(".txt")) File.WriteAllText(path, $"{releaseHash}  vodka-win64.zip\n"); else File.Copy(release, path);
+        return Task.CompletedTask;
+    };
+    var out3 = Path.Combine(root, "out3");
+    Directory.CreateDirectory(Path.Combine(out3, "shader-replace"));
+    File.WriteAllText(Path.Combine(out3, "shader-replace", "old.dxil"), "old");
+    File.WriteAllText(Path.Combine(out3, "shader-replace", "mine.dxil"), "mine");
+    File.WriteAllText(Path.Combine(out3, "shader-pack-manifest.json"), """{"archiveSha256":"0","files":{"old.dxil":"0"}}""");
+    await VodkaRuntimeDownload.DownloadAsync(script, ["Shaders"], out3, _ => { });
+    Check(Directory.GetFiles(Path.Combine(out3, "shader-replace")).Select(Path.GetFileName).Order() is var packed
+          && packed.SequenceEqual(["00aa.pixel.dxil", "mine.dxil"]) && !File.Exists(Path.Combine(root, "evil.dxil")),
+        "Vodka-RDNA's shaders come from Vodka's release, and only the old pack's files are removed");
+    await VodkaRuntimeDownload.DownloadAsync(script, ["Shaders"], out3, _ => { });
+    Check(asked.Count == 3, "an unchanged shader pack is not downloaded again");
+
+    // ---- Vodka's saves and mods move to the new folder ----
+    void Seed(string path, string text) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, text); }
+    var oldVodka = Path.Combine(root, "old-larp");
+    var newVodka = Path.Combine(root, "new-vodka");
+    Seed($"{oldVodka}/data/save.dat", "save");
+    Seed($"{oldVodka}/mods/a.asi", "old mod");
+    Directory.CreateDirectory($"{newVodka}/data");
+    Seed($"{newVodka}/mods/b.asi", "new mod");
+    Check(VodkaFolderMigration.MoveFolders(oldVodka, newVodka, ["data", "cache", "mods"], _ => { })
+          && File.ReadAllText($"{newVodka}/data/save.dat") == "save" && !Directory.Exists($"{oldVodka}/data")
+          && File.Exists($"{oldVodka}/mods/a.asi") && !File.Exists($"{newVodka}/mods/a.asi"),
+        "Vodka's saves move into an empty folder, and nothing is mixed into one in use");
+    if (Directory.Exists("/dev/shm") && new DriveInfo("/dev/shm").Name != new DriveInfo(root).Name)
+    {
+        var other = Directory.CreateTempSubdirectory("linux-checks-").FullName;
+        var shm = Path.Combine("/dev/shm", Path.GetFileName(other));
+        try
+        {
+            Seed($"{shm}/data/sub/save.dat", "far");
+            Check(VodkaFolderMigration.MoveFolders(shm, other, ["data"], _ => { }) && File.ReadAllText($"{other}/data/sub/save.dat") == "far"
+                  && !Directory.Exists($"{shm}/data"), "saves on another disk move too");
+        }
+        finally { Directory.Delete(other, true); Directory.Delete(shm, true); }
     }
 
     // ---- Permissions survive unpacking and moving ----
@@ -122,6 +177,10 @@ try
         ["LARP_XESS_PATH"] = "xess",
         ["LARP_MFG_UNLOCKER"] = "mfg/MFGUnlocker.dll"
     };
+    Check(expectedRuntimePaths.Keys.All(k => !vodkaOptions.Env.ContainsKey(k)), "runtimes that were not downloaded are not named to Vodka");
+    foreach (var folder in new[] { "dlss", "streamline", "fsr", "xess", "mfg" }) Directory.CreateDirectory(Path.Combine(built, folder));
+    File.WriteAllText(Path.Combine(built, "mfg", "MFGUnlocker.dll"), "");
+    vodkaOptions = LaunchService.MergeOptions(vodkaProfile, vodkaPreset, null, checkout, built, false);
     Check(expectedRuntimePaths.All(pair => vodkaOptions.Env[pair.Key]
             == "Z:" + Path.Combine(built, pair.Value).Replace('/', '\\')),
         "Vodka runtime presets point beside the cross-built executable as Windows paths");
@@ -232,6 +291,50 @@ try
     Check(Proton.AsWindowsProgram(runStart, "/games/My Runner/larp.exe") == "Z:\\games\\My Runner\\larp.exe"
         && runStart.Environment["STEAM_COMPAT_INSTALL_PATH"] == "/games/My Runner",
         "a runner is started by its Windows path, with its folder shared");
+
+    // ---- Folders on other drives are visible to Proton's container ----
+    var share = new System.Diagnostics.ProcessStartInfo("x");
+    share.Environment["PRESSURE_VESSEL_FILESYSTEMS_RW"] = "/mnt/mine";
+    Proton.ShareFolders(share, ["/usr/bin", "--fps", "Z:" + home.Replace('/', '\\'), "/mnt/mine/game"]);
+    Check(share.Environment["PRESSURE_VESSEL_FILESYSTEMS_RW"] == "/mnt/mine", "system and home folders are not added, a chosen list is kept");
+
+    // ---- Leonida Exchange without PowerShell ----
+    var lx = Dir("leonida-zip");
+    var lxRuntime = new[] { "plugins/LeonidaExchange.asi", "vise_core.dll", "vise-luau.asi", "profiles/1.0.2.1.json",
+        "profiles/natives.1.0.2.1.json", "vise.ini", "vise-bundle.json", "xinput1_4.dll" };
+    foreach (var name in lxRuntime) Put($"{lx}/runtime/{name}", name == "vise-bundle.json" ? """{"version":"0.9.7"}""" : "lx " + name);
+    File.WriteAllLines($"{lx}/runtime/SHA256SUMS.txt", lxRuntime.Select(n =>
+        Convert.ToHexString(SHA256.HashData(File.ReadAllBytes($"{lx}/runtime/{n}"))).ToLowerInvariant() + "  " + n.Replace('/', '\\')));
+    Put($"{lx}/Install.ps1");
+    Put($"{lx}/scripts/lib/lx_market.luau");
+    Put($"{lx}/scripts/leonida_exchange.luau");
+    Put($"{lx}/scripts/leonida_exchange/icon.png");
+    var lxRunner = Dir("leonida-runner");
+    Put($"{lxRunner}/vodka.exe");
+    Put($"{lxRunner}/vise.ini", "mine");
+    ModInstallers.Leonida(lx, $"{lxRunner}/vodka.exe", lxRunner, false, _ => { });
+    Check(File.Exists($"{lxRunner}/plugins/vise-luau.asi") && File.Exists($"{lxRunner}/LeonidaExchange/lib/lx_market.luau")
+          && File.ReadAllText($"{lxRunner}/vise.ini") == "mine", "Leonida is installed and vise.ini kept");
+    var lxOther = Dir("leonida-other");
+    Put($"{lxOther}/vodka.exe");
+    Put($"{lxOther}/XInput1_4.dll", "another mod");
+    Check(await Refused(() => Task.Run(() => ModInstallers.Leonida(lx, $"{lxOther}/vodka.exe", lxOther, false, _ => { })))
+          && Directory.GetFileSystemEntries(lxOther).Length == 2, "Leonida does not replace another mod's loader");
+    if (args.Length > 1)   // a downloaded and unpacked Leonida release
+    {
+        var realRunner = Dir("leonida-real");
+        Put($"{realRunner}/vodka.exe");
+        ModInstallers.Leonida(args[1], $"{realRunner}/vodka.exe", realRunner, false, _ => { });
+        Check(File.Exists($"{realRunner}/plugins/LeonidaExchange.asi") && File.Exists($"{realRunner}/LeonidaExchange/leonida_exchange.luau"),
+            $"today's Leonida release installs ({Directory.GetFiles(realRunner, "*", SearchOption.AllDirectories).Length} files)");
+    }
+    File.WriteAllText($"{lx}/runtime/vise_core.dll", "tampered");
+    Check(await Refused(() => Task.Run(() => ModInstallers.Leonida(lx, $"{lxRunner}/vodka.exe", lxRunner, true, _ => { }))),
+        "a Leonida file with another hash is refused");
+
+    // ---- Linux releases between two Windows ones have a fourth part ----
+    Version V(string v) => LauncherUpdateService.Norm(Version.Parse(v));
+    Check(V("3.5.4.1") > V("3.5.4") && V("3.5.4") == V("3.5.4.0") && V("3.5.5") > V("3.5.4.1"), "v3.5.4.1 updates v3.5.4, and v3.5.5 both");
 
     // ---- Performance report from a MangoHud log ----
     var log = Path.Combine(root, "larp.csv");

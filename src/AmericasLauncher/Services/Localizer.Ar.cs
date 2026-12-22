@@ -5,6 +5,12 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string ArData = """
+Actions ||| الإجراءات
+Updates ||| التحديثات
+Check for all updates ||| التحقق من كل التحديثات
+Checks installed runners in this list ||| يفحص الإصدارات المثبتة في هذه القائمة
+No installed runners ||| لا توجد إصدارات مثبتة
+Not checked ||| لم يتم الفحص
 - New Update available ||| - يتوفر تحديث جديد
 Minimize ||| تصغير
 Maximize / Restore ||| تكبير / استعادة
@@ -1802,23 +1808,23 @@ Remove Menyoo DX12 from {0}? ||| إزالة Menyoo DX12 من {0}؟
 Running the Menyoo uninstaller... ||| جارٍ تشغيل أداة إزالة Menyoo...
 Preparing the Menyoo package... ||| جارٍ تجهيز حزمة Menyoo...
 Opening the Co-Op firewall rule... ||| جارٍ فتح قاعدة الجدار الناري للعب التعاوني...
-# Vise Mod + Custom Radio: dialogs and status text
-Could not read the Vise Mod + Custom Radio release page: {0} ||| تعذّرت قراءة صفحة إصدار Vise Mod + Custom Radio: {0}
+# Custom Radio with Vise Mod: dialogs and status text
+Could not read the Custom Radio with Vise Mod release page: {0} ||| تعذّرت قراءة صفحة إصدار Custom Radio with Vise Mod: {0}
 Could not open the music folder: {0} ||| تعذّر فتح مجلد الموسيقى: {0}
-Remove Vise Mod + Custom Radio from: {0}? Your music and settings are kept. VISE stays installed. Close the game first. ||| إزالة Vise Mod + Custom Radio من: {0}؟ يُحتفظ بموسيقاك وإعداداتك. ويبقى VISE مثبّتًا. أغلق اللعبة أولًا.
-Could not get the Vise Mod + Custom Radio installer to remove it: {0} ||| تعذّر الحصول على أداة تثبيت Vise Mod + Custom Radio لإزالته: {0}
-Remove Vise Mod + Custom Radio ||| إزالة Vise Mod + Custom Radio
-Running the Vise Mod + Custom Radio uninstaller... ||| جارٍ تشغيل أداة إزالة Vise Mod + Custom Radio...
+Remove Custom Radio with Vise Mod from: {0}? Your music and settings are kept. VISE stays installed. Close the game first. ||| إزالة Custom Radio with Vise Mod من: {0}؟ يُحتفظ بموسيقاك وإعداداتك. ويبقى VISE مثبّتًا. أغلق اللعبة أولًا.
+Could not get the Custom Radio with Vise Mod installer to remove it: {0} ||| تعذّر الحصول على أداة تثبيت Custom Radio with Vise Mod لإزالته: {0}
+Remove Custom Radio with Vise Mod ||| إزالة Custom Radio with Vise Mod
+Running the Custom Radio with Vise Mod uninstaller... ||| جارٍ تشغيل أداة إزالة Custom Radio with Vise Mod...
 No larp or Vodka runner with its game exe was found. Set the runner's folder first (under its Play button). ||| لم يُعثر على مشغّل larp أو Vodka لديه ملف تشغيل اللعبة. حدّد مجلد المشغّل أولًا (أسفل زر اللعب الخاص به).
 Install into the plugins folder of: ||| التثبيت في مجلد plugins الخاص بـ:
-Could not read the Vise Mod + Custom Radio releases: {0} ||| تعذّرت قراءة إصدارات Vise Mod + Custom Radio: {0}
-No Vise Mod + Custom Radio release with {0} was found. ||| لم يُعثر على إصدار من Vise Mod + Custom Radio يحتوي على {0}.
-Install an older Vise Mod + Custom Radio ||| تثبيت إصدار أقدم من Vise Mod + Custom Radio
-Choose a Vise Mod + Custom Radio version to download: ||| اختر إصدار Vise Mod + Custom Radio الذي تريد تنزيله:
-Could not download Vise Mod + Custom Radio: {0} ||| تعذّر تنزيل Vise Mod + Custom Radio: {0}
-Running the Vise Mod + Custom Radio installer... ||| جارٍ تشغيل أداة تثبيت Vise Mod + Custom Radio...
-Could not start the Vise Mod + Custom Radio installer: {0} ||| تعذّر بدء أداة تثبيت Vise Mod + Custom Radio: {0}
-Vise Mod + Custom Radio log ||| سجل Vise Mod + Custom Radio
+Could not read the Custom Radio with Vise Mod releases: {0} ||| تعذّرت قراءة إصدارات Custom Radio with Vise Mod: {0}
+No Custom Radio with Vise Mod release with {0} was found. ||| لم يُعثر على إصدار من Custom Radio with Vise Mod يحتوي على {0}.
+Install an older Custom Radio with Vise Mod ||| تثبيت إصدار أقدم من Custom Radio with Vise Mod
+Choose a Custom Radio with Vise Mod version to download: ||| اختر إصدار Custom Radio with Vise Mod الذي تريد تنزيله:
+Could not download Custom Radio with Vise Mod: {0} ||| تعذّر تنزيل Custom Radio with Vise Mod: {0}
+Running the Custom Radio with Vise Mod installer... ||| جارٍ تشغيل أداة تثبيت Custom Radio with Vise Mod...
+Could not start the Custom Radio with Vise Mod installer: {0} ||| تعذّر بدء أداة تثبيت Custom Radio with Vise Mod: {0}
+Custom Radio with Vise Mod log ||| سجل Custom Radio with Vise Mod
 # MiniXS: dialogs and status text
 Not installed. Click Install. ||| غير مثبّت. اضغط «تثبيت».
 Installed: {0}. Download the Direct3D Agility SDK in Runtime first, Play stays off until then. ||| مثبّت: {0}. نزّل Direct3D Agility SDK من «ملفات التشغيل» أولًا، ويبقى زر اللعب معطّلًا حتى ذلك الحين.
@@ -1893,7 +1899,7 @@ Keyboard and mouse controls for Vodka, through the release's own installer. Inst
 Remove truekeys from Vodka ||| إزالة truekeys من Vodka
 Trainer and Online Co-Op menu for DirectX 12 runners. Install asks which runner it is for. ||| قائمة مدرّب ولعب تعاوني عبر الإنترنت لمشغّلات DirectX 12. يسألك «تثبيت» عن المشغّل المقصود.
 Allow Co-Op ||| السماح باللعب التعاوني
-Vise Mod + Custom Radio ||| Vise Mod + راديو مخصص
+Custom Radio with Vise Mod ||| Vise Mod + راديو مخصص
 Adds your own station to the radio wheel: local music, YouTube, Plex or Spotify. Install runs the author's installer for each chosen runner (VISE is installed too if it is missing). Delete keeps your music, settings and VISE. ||| يضيف محطتك الخاصة إلى عجلة الراديو: موسيقى محلية أو YouTube أو Plex أو Spotify. يشغّل «تثبيت» أداة التثبيت الخاصة بالمطوّر لكل مشغّل تختاره (ويُثبَّت VISE أيضًا إن لم يكن موجودًا). يحتفظ «حذف» بموسيقاك وإعداداتك وVISE.
 Music folder ||| مجلد الموسيقى
 Downloads the newest release and runs its installer. ||| ينزّل أحدث إصدار ويشغّل أداة التثبيت الخاصة به.
@@ -2002,8 +2008,8 @@ Cool Start ||| Cool Start
 Cool Start finished. Your save exports, data, mods and custom folders were kept. ||| انتهى Cool Start. تم الاحتفاظ بعمليات تصدير حفظك وبياناتك والمودات والمجلدات المخصصة.
 Could not download Kerosene:  ||| تعذر تنزيل Kerosene: 
 Could not download Menyoo DX12:  ||| تعذر تنزيل Menyoo DX12: 
-Could not download Vise Mod + Custom Radio:  ||| تعذر تنزيل Vise Mod + Custom Radio: 
-Could not get the Vise Mod + Custom Radio installer to remove it:  ||| تعذر الحصول على مُثبِّت Vise Mod + Custom Radio لإزالته: 
+Could not download Custom Radio with Vise Mod:  ||| تعذر تنزيل Custom Radio with Vise Mod: 
+Could not get the Custom Radio with Vise Mod installer to remove it:  ||| تعذر الحصول على مُثبِّت Custom Radio with Vise Mod لإزالته: 
 Could not install SumoNoir Achievements:  ||| تعذر تثبيت SumoNoir Achievements: 
 Could not move the MiniXS folder:  ||| تعذر نقل مجلد MiniXS: 
 Could not move the Vodka folder:  ||| تعذر نقل مجلد Vodka: 
@@ -2011,11 +2017,11 @@ Could not open the music folder:  ||| تعذر فتح مجلد الموسيقى:
 Could not open truekeys.ini:  ||| تعذر فتح truekeys.ini: 
 Could not read the SumoNoir Achievements release page:  ||| تعذر قراءة صفحة إصدارات SumoNoir Achievements: 
 Could not read the SumoNoir Achievements releases:  ||| تعذر قراءة إصدارات SumoNoir Achievements: 
-Could not read the Vise Mod + Custom Radio release page:  ||| تعذر قراءة صفحة إصدارات Vise Mod + Custom Radio: 
-Could not read the Vise Mod + Custom Radio releases:  ||| تعذر قراءة إصدارات Vise Mod + Custom Radio: 
+Could not read the Custom Radio with Vise Mod release page:  ||| تعذر قراءة صفحة إصدارات Custom Radio with Vise Mod: 
+Could not read the Custom Radio with Vise Mod releases:  ||| تعذر قراءة إصدارات Custom Radio with Vise Mod: 
 Could not start the Kerosene script:  ||| تعذر تشغيل سكربت Kerosene: 
 Could not start the Menyoo installer:  ||| تعذر تشغيل مُثبِّت Menyoo: 
-Could not start the Vise Mod + Custom Radio installer:  ||| تعذر تشغيل مُثبِّت Vise Mod + Custom Radio: 
+Could not start the Custom Radio with Vise Mod installer:  ||| تعذر تشغيل مُثبِّت Custom Radio with Vise Mod: 
 Delete Achievements.dll from:  ||| احذف Achievements.dll من: 
 Download the runtime files that Vodka uses. "Download all" puts every file next to vodka.exe. ||| حمّل ملفات التشغيل التي يستخدمها Vodka. يضع "تنزيل الكل" كل ملف بجوار vodka.exe.
 Enable mods for Darner? Darner will load every DLL in its mods folder the next time it starts. ||| هل تفعّل المودات لـ Darner؟ سيحمّل Darner كل ملف DLL في مجلد المودات الخاص به في المرة القادمة التي يبدأ فيها.
@@ -2023,7 +2029,7 @@ Installs on this PC ||| مثبّت على هذا الجهاز
 Larp build (not recognised) ||| بناء larp (غير معروف)
 LarpCity ·  ||| LarpCity · 
 Move Vodka folder ||| نقل مجلد Vodka
-No Vise Mod + Custom Radio release with  ||| لم يُعثر على إصدار Vise Mod + Custom Radio يحتوي على 
+No Custom Radio with Vise Mod release with  ||| لم يُعثر على إصدار Custom Radio with Vise Mod يحتوي على 
 No default builds or caches to remove. Custom folders are kept. ||| لا توجد بناءات افتراضية أو ذاكرات مؤقتة لإزالتها. المجلدات المخصصة محفوظة.
 No releases with a Windows zip or exe were found. ||| لم يُعثر على إصدارات تحتوي على ملف zip أو exe لنظام Windows.
 No runner was found in that folder. Drop the folder that holds the runner's .exe. ||| لم يُعثر على أي مشغّل في هذا المجلد. اسحب المجلد الذي يحتوي على ملف .exe الخاص بالمشغّل.
@@ -2173,13 +2179,13 @@ Edit your character in the game. Install asks which runner it is for. ||| عدّ
 Latest release: {0} ||| أحدث إصدار: {0}
 Could not read latest version. ||| تعذّرت قراءة أحدث إصدار.
 VarIable Weather Everywhere ||| VarIable Weather Everywhere
-SixM ||| SixM
+FasterMP ||| FasterMP
 More varied weather ||| طقس أكثر تنوعًا
 When this mod runs, Vodka's own Weather fix setting is turned off. ||| عند تشغيل هذا المود، يتم إيقاف إعداد Weather fix الخاص بـ Vodka.
 Weather Settings ||| إعدادات الطقس
 Opens VarIableWeather.ini in the mods folder. ||| يفتح VarIableWeather.ini في مجلد المودات.
 Weather comes in spells: fair weather from the game, then unsettled weather of clouds, rain, thunder and storms. Install asks which runner it is for. Weather Settings edits VarIableWeather.ini (spell lengths, variance, hurricanes). ||| يأتي الطقس على شكل فترات: طقس صافٍ من اللعبة، ثم طقس متقلب من غيوم ومطر ورعد وعواصف. يسأل التثبيت لأي مشغّل هو. إعدادات الطقس تعدّل VarIableWeather.ini (مدة الفترات، والتقلب، والأعاصير).
-Press F8 in the game to open the SixM menu. Choose a server to join and play together. ||| اضغط F8 في اللعبة لفتح قائمة SixM. اختر خادمًا للانضمام واللعب معًا.
+Press F8 in the game to open the FasterMP menu. Choose a server to join and play together. ||| اضغط F8 في اللعبة لفتح قائمة FasterMP. اختر خادمًا للانضمام واللعب معًا.
 Host server ||| استضافة خادم
 Opens the hosting guide. ||| يفتح دليل الاستضافة.
 Multiplayer for Larp: see each other, drive, fight and talk together. Install asks which runner it is for. Host server explains how to run a server. ||| تعدد لاعبين للعبة Larp: شاهدوا بعضكم، وقودوا، وقاتلوا وتحدثوا معًا. يسأل التثبيت لأي مشغّل هو. استضافة خادم تشرح كيفية تشغيل الخادم.
@@ -2279,7 +2285,7 @@ The CPU needs AVX2. If you built the runner yourself, clear any RUSTFLAGS target
 Installed {0} to {1}. ||| تم تثبيت {0} في {1}.
 Removed from {0}. ||| تمت الإزالة من {0}.
 No {0} in {1}. ||| لا يوجد {0} في {1}.
-Delete SixM from {0}? ||| حذف SixM من {0}؟
+Delete FasterMP from {0}? ||| حذف FasterMP من {0}؟
 Delete VarIable Weather Everywhere from {0}? Its VarIableWeather.ini settings are deleted too. ||| حذف VarIable Weather Everywhere من {0}؟ ستُحذف أيضًا إعداداته في VarIableWeather.ini.
 New Setup: {0} ||| إعداد جديد: {0}
 Runner: {0}. Check Update, then Play Series S or Series X. ||| المشغّل: {0}. اضغط «البحث عن تحديث»، ثم «العب Series S» أو «العب Series X».
@@ -2291,5 +2297,350 @@ Choose a {0} release to download: ||| اختر إصدار {0} الذي تريد 
 {n0} of {n1} components ||| {n0} من {n1} مكوّنات
 Use Pre-Settings ||| استخدام الإعدادات الجاهزة
 Sets the runtime files, Ultimate Edition, launch options and game settings for an AMD or NVIDIA card. ||| يضبط ملفات التشغيل وUltimate Edition وخيارات التشغيل وإعدادات اللعبة لكرت AMD أو NVIDIA.
+# ---- Shortcut dialog, start options (--tray, --close-on-start) and Steam runner
+Shortcut ||| اختصار
+Create a Desktop or Start menu shortcut that starts the game with this runner. ||| أنشئ اختصارًا على سطح المكتب أو في قائمة ابدأ يشغّل اللعبة بهذا المشغّل.
+Create a Desktop or Start menu shortcut that starts the game with this CNF version and console. ||| أنشئ اختصارًا على سطح المكتب أو في قائمة ابدأ يشغّل اللعبة بإصدار CNF هذا وهذا الكونسول.
+Create shortcut ||| إنشاء اختصار
+Could not determine the launcher executable path. ||| تعذّر تحديد مسار الملف التنفيذي للانشر.
+Desktop ||| سطح المكتب
+Start menu ||| قائمة ابدأ
+Keep the launcher minimized ||| إبقاء اللانشر مصغّرًا
+Start the launcher in the tray ||| تشغيل اللانشر في منطقة الإشعارات
+Close the launcher once the game has started ||| إغلاق اللانشر بعد بدء اللعبة
+Close the launcher when the game exits ||| إغلاق اللانشر عند الخروج من اللعبة
+Create ||| إنشاء
+Choose the Desktop, the Start menu or both. ||| اختر سطح المكتب أو قائمة ابدأ أو كليهما.
+Starts the game with this runner, the same as pressing Launch or Play here. Put it on: ||| يشغّل اللعبة بهذا المشغّل، تمامًا مثل الضغط على التشغيل أو لعب هنا. ضعه في:
+While the game runs: ||| أثناء تشغيل اللعبة:
+Shortcut created: ||| تم إنشاء الاختصار:
+Could not create: ||| تعذّر الإنشاء:
+Add the launcher to your Steam library, or a runner that starts the game straight away. ||| أضف اللانشر إلى مكتبة Steam، أو مشغّلًا يبدأ اللعبة مباشرة.
+Play in Steam starts ||| زر اللعب في Steam يشغّل
+What Play in Steam starts ||| ما يشغّله زر اللعب في Steam
+Americas Launcher only ||| Americas Launcher فقط
+The launcher starts hidden, with an icon by the clock. Click the icon to open it. ||| يبدأ اللانشر مخفيًا مع أيقونة بجانب الساعة. انقر على الأيقونة لفتحه.
+The launcher closes as soon as the game is running. Steam then cannot track the game itself. ||| يُغلق اللانشر بمجرد تشغيل اللعبة. لن يتمكن Steam حينها من تتبّع اللعبة بنفسه.
+Steam then sees the game end, so playtime and the Playing status are right. ||| يرى Steam حينها انتهاء اللعبة، فيكون وقت اللعب وحالة «يلعب» صحيحين.
+Adds a shortcut to Steam for what is picked above. Steam must be closed while it is added. ||| يضيف اختصارًا إلى Steam لما تم اختياره أعلاه. يجب إغلاق Steam أثناء الإضافة.
+The game's splash image was not found, so Steam shows its own library art. ||| لم يُعثر على صورة البداية للعبة، لذا يعرض Steam صور المكتبة الخاصة به.
+The library art could not be written for every account (see the log). ||| تعذّرت كتابة صور المكتبة لكل الحسابات (راجع السجل).
+Added "{0}" to {n0} Steam account(s). ||| تمت إضافة "{0}" إلى {n0} من حسابات Steam.
+Updated "{0}" in {n0} Steam account(s). ||| تم تحديث "{0}" في {n0} من حسابات Steam.
+Show Americas Launcher ||| إظهار Americas Launcher
+Exit ||| خروج
+{0} could not be updated. Check the messages in the launcher. ||| تعذّر تحديث {0}. راجع الرسائل في اللانشر.
+Could not select {0}. Open its card in the launcher and try again. ||| تعذّر اختيار {0}. افتح بطاقته في اللانشر وحاول مرة أخرى.
+Start the launcher in the tray: ON ||| تشغيل اللانشر في منطقة الإشعارات: تشغيل
+Start the launcher in the tray: OFF ||| تشغيل اللانشر في منطقة الإشعارات: إيقاف
+Close the launcher once the game has started: ON ||| إغلاق اللانشر بعد بدء اللعبة: تشغيل
+Close the launcher once the game has started: OFF ||| إغلاق اللانشر بعد بدء اللعبة: إيقاف
+Close the launcher when the game exits: ON ||| إغلاق اللانشر عند الخروج من اللعبة: تشغيل
+Close the launcher when the game exits: OFF ||| إغلاق اللانشر عند الخروج من اللعبة: إيقاف
+Larp More Better is not installed. Install it on the Larp Based page first. ||| Larp More Better غير مثبّت. ثبّته من صفحة Larp Based أولًا.
+Put the runner's name in the shortcut's name ||| أضف اسم المشغّل إلى اسم الاختصار
+Off: the shortcut is named after the game only. A shortcut for another runner then gets the same name and replaces it. ||| عند الإيقاف: يحمل الاختصار اسم اللعبة فقط. سيحمل اختصار مشغّل آخر حينها الاسم نفسه ويحلّ محله.
+Create a Desktop or Start menu shortcut that starts Larp More Better with this console. ||| أنشئ اختصارًا على سطح المكتب أو في قائمة ابدأ يشغّل Larp More Better بهذا الكونسول.
+Fix ||| إصلاح
+Check for updates ||| البحث عن تحديثات
+FRAME GENERATION ||| توليد الإطارات
+FRAME RATE ||| معدل الإطارات
+GAME EXE (game_scarlett_master.exe) ||| ملف تشغيل اللعبة (game_scarlett_master.exe)
+Launch Options ||| خيارات التشغيل
+The newest release whose tag starts with v. ||| أحدث إصدار يبدأ وسمه بحرف v.
+Pick any release whose tag starts with v, from the list. ||| اختر أي إصدار يبدأ وسمه بحرف v من القائمة.
+The game's F10 menu: picture, upscaling, latency, ray tracing and the rest. ||| قائمة F10 في اللعبة: الصورة، والتكبير، وزمن الاستجابة، وتتبع الأشعة، وغيرها.
+Hide this notice ||| إخفاء هذا التنبيه
+Found automatically: %LOCALAPPDATA%\larp-more-better\data\<TITLE_ID>\saves. The folder cannot be changed here. ||| تم العثور عليه تلقائياً: %LOCALAPPDATA%\larp-more-better\data\<TITLE_ID>\saves. لا يمكن تغيير المجلد من هنا.
+Larp More Better Save folder ||| مجلد حفظ Larp More Better
+Installs worldsmith.dll into the runners you choose: Darner, VIctory - Bogdy, Vodka, Vodka-RDNA, Community CNF-Larp and Larp-AMD. Original CNF is not included. Note: For Vodka and Vodka-RDNA, the mod only loads when started from AmericasLauncher. ||| يثبّت worldsmith.dll في المشغّلات التي تختارها: Darner وVIctory - Bogdy وVodka وVodka-RDNA وCommunity CNF-Larp وLarp-AMD. لا يشمل Original CNF. ملاحظة: مع Vodka وVodka-RDNA، لا يُحمَّل المود إلا عند التشغيل من AmericasLauncher.
+Trading mod ||| مود التداول
+This About section explains what Leonida Exchange is and what its buttons do. It is a trading mod for the game; Install adds it to the runner you choose, Update moves installed copies to the newest release, and Delete removes it again. GitHub opens the project page with its source, release notes and bug reports, so you can read what the mod changes before you install it. ||| يشرح قسم «حول» هذا ما هو Leonida Exchange وما تفعله أزراره. وهو مود تداول للعبة؛ يضيفه «تثبيت» إلى المشغّل الذي تختاره، ويرفع «تحديث» النسخ المثبتة إلى أحدث إصدار، ويزيله «حذف» مرة أخرى. يفتح «GitHub» صفحة المشروع مع شيفرته المصدرية وملاحظات الإصدار وتقارير الأخطاء، حتى تقرأ ما الذي يغيّره المود قبل تثبيته.
+Installs Leonida Exchange 1.1.0 (VISE 0.6.0) into the runner you choose: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (Community) or Larp-AMD. Needs game build 1.0.2.1. The author's compatibility list does not include VIctory - Bogdy, so it is not tested there. Close the game before you install or delete. ||| يثبّت Leonida Exchange 1.1.0 (VISE 0.6.0) في المشغّل الذي تختاره: Vodka أو Vodka-RDNA أو Project-Kovak أو VIctory - Bogdy أو Larpcity (Community) أو Larp-AMD. يحتاج إصدار اللعبة 1.0.2.1. قائمة التوافق لدى المؤلف لا تتضمن VIctory - Bogdy، لذا لم يُختبر عليه. أغلق اللعبة قبل التثبيت أو الحذف.
+Delete removes only the files the launcher installed and restores the files it replaced. Your saves and LeonidaExchange.history are kept. ||| يحذف «حذف» الملفات التي ثبّتها المشغّل فقط، ويستعيد الملفات التي استبدلها. تبقى حفظاتك وملف LeonidaExchange.history محفوظة.
+Truekeys does not work in some missions and may prevent you from completing them. Mod makers are working on these issues. ||| لا يعمل Truekeys في بعض المهام وقد يمنعك من إكمالها. مطورو المودات يعملون على حل هذه المشكلات.
+Menyoo may trigger a virus warning as a false positive. If you cannot download it, try another mod. Mod makers are working on this issue. ||| قد يُظهر Menyoo تحذيراً من فيروس بشكل خاطئ (إنذار كاذب). إن تعذّر عليك تنزيله فجرّب مودا آخر. مطورو المودات يعملون على هذه المشكلة.
+Add a mod: a zip, a .dll or a .asi ||| إضافة مود: ملف zip أو ‏.dll أو ‏.asi
+VIctory - Bogdy Mods Folder ||| مجلد مودات VIctory - Bogdy
+A zip keeps its own layout: a mods folder inside it goes here, anything else goes beside victory-amd.exe. A .dll goes here, a .asi goes beside the game. The data folder is never written by a mod. ||| ملف zip يحتفظ بترتيبه الخاص: مجلد mods الموجود داخله يوضع هنا، وأي شيء آخر يوضع بجوار victory-amd.exe. ملف ‏.dll يوضع هنا، وملف ‏.asi يوضع بجوار اللعبة. لا يكتب أي مود في مجلد البيانات أبداً.
+Launcher settings ||| إعدادات المشغّل
+The version you have, when the launcher looks for a new one, where the game is, and the launch options of each runner. ||| الإصدار الذي لديك، ومتى يبحث المشغّل عن إصدار جديد، ومكان اللعبة، وخيارات التشغيل لكل مشغّل.
+When on, the launcher opens filling the screen every time it starts. Turn it off to open it in a normal window. ||| عند التفعيل، يفتح المشغّل بملء الشاشة في كل مرة يبدأ فيها. أوقفه ليفتح في نافذة عادية.
+%LocalAppData%\larp\cache ||| %LocalAppData%\larp\cache
+(on a controller, hold ||| (على وحدة التحكم، اضغط مع الاستمرار على
+, then press ||| ، ثم اضغط
+. Install asks which runners to put it in. Only runners that are already installed can be picked. The installer is VISE's own Install-VISE.cmd, from the newest VISE release, and it keeps your vise.ini and settings. ||| . يسألك «تثبيت» في أي المشغّلات تضعه. يمكن اختيار المشغّلات المثبتة فقط. المثبِّت هو Install-VISE.cmd الخاص بـ VISE، من أحدث إصدار لـ VISE، ويحتفظ بملف vise.ini وإعداداتك.
+; if F7 clashes with another mod, change open_key in menyooStuff\menyooConfig.ini. ||| ؛ إذا تعارض F7 مع مود آخر، فغيّر open_key في menyooStuff\menyooConfig.ini.
+Americas Launcher ||| Americas Launcher
+Build commit ||| التزام البناء
+CNF ||| CNF
+Català ||| Català
+Character editor: change your character's looks in the game, such as body, face and outfit. Install asks which runner it is for. Open the editor in the game with ||| محرر الشخصية: غيّر مظهر شخصيتك في اللعبة، مثل الجسم والوجه والملابس. يسألك «تثبيت» لأي مشغّل هو. افتح المحرر داخل اللعبة باستخدام
+Checks whether a newer release is available. ||| يتحقق مما إذا كان هناك إصدار أحدث متاح.
+Console ||| الكونسول
+Copy ||| نسخ
+D-pad Right ||| الأسهم: يمين
+DLSS ||| dlss
+Darner ||| Darner
+Delete removes VISE files from the runners. Mods that use VISE (Custom Radio, Leonida Exchange, Ober Driver, Portwatch mods) stop working until VISE is installed again. ||| يحذف «حذف» ملفات VISE من المشغّلات. ستتوقف المودات التي تستخدم VISE (Custom Radio وLeonida Exchange وOber Driver ومودات Portwatch) عن العمل حتى يُعاد تثبيت VISE.
+Deutsch ||| Deutsch
+Do not use it together with another keyboard and mouse mod (for example Truekeys). They change the same controls and fight. ||| لا تستخدمه مع مود آخر للوحة المفاتيح والفأرة (مثل Truekeys)، لأنهما يغيّران نفس عناصر التحكم ويتعارضان.
+Download the runtime files next to the game exe. ||| نزّل ملفات التشغيل بجوار ملف تشغيل اللعبة.
+English ||| English
+Español ||| Español
+For Darner, enable mods when asked during install. You can also change Load mods under Game Settings → Other settings → Tools. ||| بالنسبة إلى Darner، فعّل المودات عند السؤال أثناء التثبيت. يمكنك أيضاً تغيير «Load mods» من إعدادات اللعبة ← إعدادات أخرى ← الأدوات.
+Français ||| Français
+Galego ||| Galego
+Game Extension ||| امتداد اللعبة
+Game folder ||| مجلد اللعبة
+Game settings ||| إعدادات اللعبة
+Gimzzy ||| gimzzy
+High-End-PC ||| High-End-PC
+In-game GPS routing and minimap zoom ||| توجيه GPS داخل اللعبة وتكبير الخريطة المصغرة
+Insert ||| Insert
+Italiano ||| Italiano
+JF PC Native Controls ||| JF PC Native Controls
+Kerosene ||| Kerosene
+Kerosene is a gameplay mod that adds an in-game menu of gameplay tools to the runners it supports. Install asks which runner it is for, and Update moves installed copies to the newest release. Open its menu in the game with ||| Kerosene مود لعب يضيف قائمة داخل اللعبة بأدوات اللعب إلى المشغّلات التي يدعمها. يسألك «تثبيت» لأي مشغّل هو، ويرفع «تحديث» النسخ المثبتة إلى أحدث إصدار. افتح قائمته داخل اللعبة باستخدام
+Keybind settings ||| إعدادات اختصارات المفاتيح
+LMB ||| LMB
+Larp Based ||| Larp Based
+Larp More Better ||| Larp More Better
+Larp More Better Mods Folder ||| مجلد مودات Larp More Better
+Larpcity ||| Larpcity
+Launch with Series S or Series X, get the runtime files, install or update. ||| شغّل باستخدام Series S أو Series X، ونزّل ملفات التشغيل، ثم ثبّت أو حدّث.
+Leonida Exchange ||| Leonida Exchange
+Leonida Exchange is a trading mod for the game. Install adds it to the runner you choose, Update moves installed copies to the newest release, and Delete removes it again. GitHub opens the project page with its source, release notes and bug reports. ||| Leonida Exchange مود تداول للعبة. يضيفه «تثبيت» إلى المشغّل الذي تختاره، ويرفع «تحديث» النسخ المثبتة إلى أحدث إصدار، ويزيله «حذف» مرة أخرى. يفتح «GitHub» صفحة المشروع مع شيفرته المصدرية وملاحظات الإصدار وتقارير الأخطاء.
+Linux ||| Linux
+Menyoo DX12 ||| Menyoo DX12
+MiniXS ||| minixs
+Mods for VIctory and the larp runners ||| مودات VIctory ومشغّلات Larp
+Native keyboard and mouse ||| لوحة المفاتيح والفأرة الأصلية
+Native keyboard and mouse for the game. Keys and mouse buttons go to the game's own actions, so each action can have its own key, the on-screen prompts show that key, and the mouse turns the camera 1:1. Also: steering with the mouse in vehicles, a touchscreen phone you tap with the mouse, and mouse minigames such as the gym, pool and fishing. ||| دعم لوحة المفاتيح والفأرة الأصلية في اللعبة. تُرسل المفاتيح وأزرار الفأرة إلى إجراءات اللعبة نفسها، فيمكن لكل إجراء أن يملك مفتاحه الخاص، وتعرض التلميحات على الشاشة هذا المفتاح، وتحرّك الفأرة الكاميرا بنسبة 1:1. كذلك: التوجيه بالفأرة في المركبات، وهاتف بشاشة لمس تنقر عليه بالفأرة، وألعاب فرعية بالفأرة مثل الصالة الرياضية والبلياردو وصيد الأسماك.
+Nederlands ||| Nederlands
+Ober Driver ||| Ober Driver
+Ober Driver is a VISE script. Vise Mod must be installed in the runner first. ||| Ober Driver سكربت VISE. يجب تثبيت Vise Mod في المشغّل أولاً.
+Ober Driver is a ride-hailing job on the phone. Start a shift in its Ober Driver app, take or decline ride offers with a pickup and a destination, and drive fares in almost any vehicle. Fares wait outside or come out of the door, find their way to your car, and react to how you drive. Pay and tips go to your BuckMe account or in cash, and stats are kept per save. Install copies the scripts into each runner you choose. Check for updates compares with the newest release, and Delete removes only the Ober Driver files. ||| Ober Driver وظيفة لنقل الركاب عبر الهاتف. ابدأ مناوبة في تطبيق Ober Driver الخاص بها، واقبل عروض الرحلات أو ارفضها مع نقطة انطلاق ووجهة، وقُد الركاب في أي مركبة تقريباً. ينتظر الركاب خارجاً أو يخرجون من الباب، ويجدون طريقهم إلى سيارتك، ويتفاعلون مع طريقة قيادتك. تذهب الأجرة والبقشيش إلى حسابك في BuckMe أو نقداً، وتُحفظ الإحصائيات لكل حفظ. ينسخ «تثبيت» السكربتات إلى كل مشغّل تختاره. يقارن «التحقق من التحديثات» مع أحدث إصدار، ويحذف «حذف» ملفات Ober Driver فقط.
+Open settings ||| فتح الإعدادات
+Open the Larp More Better GitHub page in your browser. ||| افتح صفحة Larp More Better على GitHub في متصفحك.
+Other Runners ||| مشغّلات أخرى
+PS5 Pro ||| PS5 Pro
+PandaMart ||| PandaMart
+PandaMart adds a shop to VODKA's story mode. Its phone app sells cars, homes, businesses, boats and furniture from the Pandakea catalog. Open the phone in the game to browse and buy. It works offline, in story mode only. Install copies the mod into Vodka. The first install downloads the full package; later installs and updates download only the DLL. ||| يضيف PandaMart متجراً إلى وضع القصة في VODKA. يبيع تطبيق الهاتف الخاص به سيارات ومنازل وأعمالاً وقوارب وأثاثاً من كتالوج Pandakea. افتح الهاتف داخل اللعبة للتصفح والشراء. يعمل دون اتصال، وفي وضع القصة فقط. ينسخ «تثبيت» المود إلى Vodka. يُنزّل التثبيت الأول الحزمة كاملة، أما التثبيتات والتحديثات اللاحقة فتنزّل ملف DLL فقط.
+Phone Apps ||| تطبيقات الهاتف
+Pick a release from the list. ||| اختر إصداراً من القائمة.
+Polski ||| Polski
+Português (BR) ||| Português (BR)
+Press ||| اضغط
+Remove JF PC Native Controls ||| إزالة JF PC Native Controls
+Remove Ober Driver from the runners ||| إزالة Ober Driver من المشغّلات
+Remove VISE from the runners ||| إزالة VISE من المشغّلات
+Remove the ViceX files (only the ones ViceX added) ||| إزالة ملفات ViceX (فقط التي أضافها ViceX)
+Remove x3GPS.dll (only the copy the launcher made) ||| إزالة x3GPS.dll (فقط النسخة التي أنشأها المشغّل)
+Ride-hailing job ||| وظيفة نقل الركاب
+Runner ||| المشغّل
+Shop mod ||| مود متجر
+Steam ||| Steam
+SumoNoir Achievements ||| SumoNoir Achievements
+The game's graphics options (resolution, frame rate, upscaler and more). ||| خيارات رسومات اللعبة (الدقة ومعدل الإطارات ومُرقّي الدقة وغيرها).
+The mods folder of Larp More Better (%LOCALAPPDATA%\larp-more-better\mods). Shown once Larp More Better is installed. The folder cannot be changed here. ||| مجلد مودات Larp More Better (%LOCALAPPDATA%\larp-more-better\mods). يظهر بعد تثبيت Larp More Better. لا يمكن تغيير المجلد من هنا.
+The newest release. ||| أحدث إصدار.
+Trainer and Online Co-Op menu for DirectX 12 runners. Spawn vehicles and characters, change player and world options, and play together online in co-op sessions. Install asks which runner it is for. Open it in the game with ||| قائمة المدرب والتعاون عبر الإنترنت لمشغّلات DirectX 12. استدعاء المركبات والشخصيات، وتغيير خيارات اللاعب والعالم، واللعب معاً عبر الإنترنت في جلسات التعاون. يسألك «تثبيت» لأي مشغّل هو. افتحها داخل اللعبة باستخدام
+Trainer menu and script loader ||| قائمة المدرب ومحمّل السكربتات
+Trainers ||| المدربون
+Update now ||| التحديث الآن
+VIctory - Bogdy ||| VIctory - Bogdy
+Version: - ||| الإصدار: -
+ViceX ||| ViceX
+ViceX is a mod pack from the DracoZs/ViceX project that adds its own mods to the game. Install copies its mods folder into the runner you choose: Vodka, Vodka-RDNA, Larpcity, Larp More Better or Darner. Check for updates compares your copy with the newest vX.Y.Z release, and the trash button removes only the files the launcher copied. Key: ||| ViceX حزمة مودات من مشروع DracoZs/ViceX تضيف موداتها الخاصة إلى اللعبة. ينسخ «تثبيت» مجلد mods الخاص بها إلى المشغّل الذي تختاره: Vodka أو Vodka-RDNA أو Larpcity أو Larp More Better أو Darner. يقارن «التحقق من التحديثات» نسختك مع أحدث إصدار vX.Y.Z، ويحذف زر سلة المهملات الملفات التي نسخها المشغّل فقط. المفتاح:
+Vise Mod ||| Vise Mod
+Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod هو موسّع السكربتات الذي تعمل عليه قائمة المدرب وسكربتات Luau وكثير من المودات. افتح قائمة المدرب داخل اللعبة باستخدام
+Vodka ||| vodka
+Windows-AMD ||| Windows-AMD
+Windows-Arc ||| Windows-Arc
+Windows-Nvidia ||| Windows-Nvidia
+World Smith Trainer VI adds a trainer menu you open from inside the game, with options you switch on while you play. Install downloads worldsmith.dll and copies it into each runner you choose. Only runners that are installed are offered. Restart the game, then press ||| يضيف World Smith Trainer VI قائمة مدرب تفتحها من داخل اللعبة، مع خيارات تفعّلها أثناء اللعب. ينزّل «تثبيت» worldsmith.dll وينسخه إلى كل مشغّل تختاره. لا تُعرض إلا المشغّلات المثبتة. أعد تشغيل اللعبة، ثم اضغط
+for Darner, and ||| لـ Darner، و
+for ReVIctory. ||| لـ ReVIctory.
+for Vodka, Larpcity, Larp More Better, Larp-AMD, MiniXS, Gimzzy and Original CNF, ||| لـ Vodka وLarpcity وLarp More Better وLarp-AMD وMiniXS وGimzzy وOriginal CNF،
+opens and closes its menu. Works on game build 1.0.2.1 only. ||| تفتح القائمة وتغلقها. يعمل على إصدار اللعبة 1.0.2.1 فقط.
+while you play to open the key menu. Click a key, then press the new one. Keybind settings opens native-bindings.ini, where the keys are kept. ||| أثناء اللعب لفتح قائمة المفاتيح. انقر على مفتاح، ثم اضغط المفتاح الجديد. تفتح «إعدادات اختصارات المفاتيح» الملف native-bindings.ini الذي تُحفظ فيه المفاتيح.
+x3GPS ||| x3GPS
+x3GPS improves the in-game GPS. Its route takes sensible roads, including wrong-way roads, and heads for the better side of the pin. It plans by shortest distance rather than quickest, and lets you set the minimap zoom. Key: ||| x3GPS يحسّن GPS داخل اللعبة. يسلك مساره طرقاً منطقية، بما في ذلك الطرق عكسية الاتجاه، ويتجه نحو الجانب الأفضل من الدبوس. يخطط حسب أقصر مسافة لا أسرع وقت، ويتيح لك ضبط تكبير الخريطة المصغرة. المفتاح:
+Add JF PC Native Controls to which runner? ||| أضف JF PC Native Controls إلى أي مشغّل؟
+Adds the Ultimate Edition and Vice City Pack store ids to the launch options ( ||| يضيف معرّفات المتجر الخاصة بـ Ultimate Edition وVice City Pack إلى خيارات التشغيل (
+Auto Save cannot replace a shared saves folder. ||| لا يمكن للحفظ التلقائي أن يستبدل مجلد حفظ مشترك.
+Automatic backup: ||| نسخ احتياطي تلقائي:
+CNF-Larp was copied to ||| تم نسخ CNF-Larp إلى
+Check failed: ||| فشل التحقق:
+Check the Custom Runner URL and source folder ||| تحقق من رابط المشغّل المخصص ومجلد المصدر
+Checks the newest VIctory - Bogdy release against the installed one. Nothing is downloaded. ||| يقارن أحدث إصدار من VIctory - Bogdy بالإصدار المثبت. لا يتم تنزيل أي شيء.
+Choose a VIctory - Bogdy mod ||| اختر مود VIctory - Bogdy
+Choose a VIctory - Bogdy release to install: ||| اختر إصدار VIctory - Bogdy للتثبيت:
+Choose a release to install. ||| اختر إصداراً للتثبيت.
+Choose a release: ||| اختر إصداراً:
+Choose the saves folder ||| اختر مجلد الحفظ
+Choose your graphics card. The runtime files, launch options and game settings are set for it. ||| اختر بطاقة الرسوميات لديك. تُضبط ملفات التشغيل وخيارات التشغيل وإعدادات اللعبة لها.
+Close any running game and wait for save or folder operations to finish before restoring. ||| أغلق أي لعبة تعمل وانتظر حتى تنتهي عمليات الحفظ أو المجلدات قبل الاستعادة.
+Close any running game and wait for save or folder operations to finish first. ||| أغلق أي لعبة تعمل وانتظر انتهاء عمليات الحفظ أو المجلدات أولاً.
+Close the game first, then install JF PC Native Controls. ||| أغلق اللعبة أولاً، ثم ثبّت JF PC Native Controls.
+Close the game first, then install PandaMart. ||| أغلق اللعبة أولاً، ثم ثبّت PandaMart.
+Close the game first, then remove JF PC Native Controls. ||| أغلق اللعبة أولاً، ثم أزل JF PC Native Controls.
+Close the game first, then remove PandaMart. ||| أغلق اللعبة أولاً، ثم أزل PandaMart.
+Cool Start failed: ||| فشل Cool Start:
+Could not check for updates. See the log. ||| تعذّر التحقق من التحديثات. راجع السجل.
+Could not check the release page: ||| تعذّر فحص صفحة الإصدار:
+Could not delete darner.exe: ||| تعذّر حذف darner.exe:
+Could not delete everything about ReVIctory: ||| تعذّر حذف كل ما يخص ReVIctory:
+Could not delete everything about darner: ||| تعذّر حذف كل ما يخص darner:
+Could not delete everything: ||| تعذّر حذف كل شيء:
+Could not delete victory.exe: ||| تعذّر حذف victory.exe:
+Could not determine the Vodka data folder. Check LARP_DATA_DIR in Launch Options. ||| تعذّر تحديد مجلد بيانات Vodka. تحقق من LARP_DATA_DIR في خيارات التشغيل.
+Could not download Custom Radio with Vise Mod: ||| تعذّر تنزيل Custom Radio with Vise Mod:
+Could not download Kerosene: ||| تعذّر تنزيل Kerosene:
+Could not download Menyoo DX12: ||| تعذّر تنزيل Menyoo DX12:
+Could not find the Vodka data folder. Check LARP_DATA_DIR in Launch Options. ||| تعذّر العثور على مجلد بيانات Vodka. تحقق من LARP_DATA_DIR في خيارات التشغيل.
+Could not get the Custom Radio with Vise Mod installer to remove it: ||| تعذّر الحصول على مثبّت Custom Radio with Vise Mod لإزالته:
+Could not install SumoNoir Achievements: ||| تعذّر تثبيت SumoNoir Achievements:
+Could not install World Smith Trainer VI: ||| تعذّر تثبيت World Smith Trainer VI:
+Could not load the other releases from the release page: ||| تعذّر تحميل الإصدارات الأخرى من صفحة الإصدار:
+Could not load the saves list: ||| تعذّر تحميل قائمة الحفظ:
+Could not move CNF-Larp: ||| تعذّر نقل CNF-Larp:
+Could not move everything: ||| تعذّر نقل كل شيء:
+Could not move the MiniXS folder: ||| تعذّر نقل مجلد MiniXS:
+Could not move the Vodka folder: ||| تعذّر نقل مجلد Vodka:
+Could not move the file: ||| تعذّر نقل الملف:
+Could not open browser: ||| تعذّر فتح المتصفح:
+Could not open native-bindings.ini: ||| تعذّر فتح native-bindings.ini:
+Could not open the file: ||| تعذّر فتح الملف:
+Could not open the folder: ||| تعذّر فتح المجلد:
+Could not open the music folder: ||| تعذّر فتح مجلد الموسيقى:
+Could not open truekeys.ini: ||| تعذّر فتح truekeys.ini:
+Could not read local saves: ||| تعذّر قراءة الحفظات المحلية:
+Could not read settings: ||| تعذّر قراءة الإعدادات:
+Could not read the Custom Radio with Vise Mod release page: ||| تعذّر قراءة صفحة إصدار Custom Radio with Vise Mod:
+Could not read the Custom Radio with Vise Mod releases: ||| تعذّر قراءة إصدارات Custom Radio with Vise Mod:
+Could not read the Ober Driver release page: ||| تعذّر قراءة صفحة إصدار Ober Driver:
+Could not read the SumoNoir Achievements release page: ||| تعذّر قراءة صفحة إصدار SumoNoir Achievements:
+Could not read the SumoNoir Achievements releases: ||| تعذّر قراءة إصدارات SumoNoir Achievements:
+Could not read the VISE release page: ||| تعذّر قراءة صفحة إصدار VISE:
+Could not read the World Smith Trainer VI release page: ||| تعذّر قراءة صفحة إصدار World Smith Trainer VI:
+Could not read the World Smith Trainer VI releases: ||| تعذّر قراءة إصدارات World Smith Trainer VI:
+Could not rename the folder to CNF-Larp: ||| تعذّر إعادة تسمية المجلد إلى CNF-Larp:
+Could not start darner.exe: ||| تعذّر تشغيل darner.exe:
+Could not start the Custom Radio with Vise Mod installer: ||| تعذّر تشغيل مثبّت Custom Radio with Vise Mod:
+Could not start the Kerosene script: ||| تعذّر تشغيل سكربت Kerosene:
+Could not start the Menyoo installer: ||| تعذّر تشغيل مثبّت Menyoo:
+Delete Achievements.dll from: ||| احذف Achievements.dll من:
+Delete everything in the mods folder of ||| احذف كل شيء في مجلد mods الخاص بـ
+Delete failed: ||| فشل الحذف:
+Delete worldsmith.dll from: ||| احذف worldsmith.dll من:
+Download ||| تنزيل
+Download the newest Stable or Experimental source and build it. ||| نزّل أحدث مصدر Stable أو Experimental وابنِه.
+Download the runtime files for Larp More Better. "Download all" puts every file in its bin folder, next to larp.exe. ||| نزّل ملفات التشغيل الخاصة بـ Larp More Better. يضع "تنزيل الكل" كل ملف في مجلد bin الخاص به، بجوار larp.exe.
+Downloads the newest VIctory - Bogdy release and unpacks it into ||| ينزّل أحدث إصدار من VIctory - Bogdy ويفك ضغطه داخل
+ERROR: ||| خطأ:
+Failed to delete FoxHound: ||| فشل حذف FoxHound:
+First launch only: Vodka-RDNA compiles shaders on your AMD card. It can take about 10 to 25 minutes, and loads are slow, so don't close it. ||| عند التشغيل الأول فقط: يقوم Vodka-RDNA بتجميع الـ shader على بطاقة AMD لديك. قد يستغرق ذلك من 10 إلى 25 دقيقة، والتحميل يكون بطيئاً، لذا لا تُغلقه.
+GitHub gave no SHA-256 digest for this PandaMart download, so it cannot be checked. Install it anyway? ||| لم يُرجع GitHub قيمة SHA-256 لتنزيل PandaMart هذا، لذا لا يمكن التحقق منه. هل تريد تثبيته على أي حال؟
+Input: ||| الإدخال:
+Install " ||| تثبيت "
+Install Larp More Better first. ||| ثبّت Larp More Better أولاً.
+Install VISE into the runners you pick. Runners that are not installed cannot be picked. ||| ثبّت VISE في المشغّلات التي تختارها. لا يمكن اختيار المشغّلات غير المثبتة.
+Install VIctory - Bogdy first (Install / Update). ||| ثبّت VIctory - Bogdy أولاً (تثبيت / تحديث).
+Install ViceX ||| تثبيت ViceX
+Install Vodka first. PandaMart goes into the mods folder beside vodka.exe. ||| ثبّت Vodka أولاً. يوضع PandaMart في مجلد mods بجوار vodka.exe.
+Install cancelled because a game, backup, or folder operation started while downloading. ||| أُلغي التثبيت لأن عملية لعبة أو نسخ احتياطي أو مجلد بدأت أثناء التنزيل.
+Install cancelled. ||| أُلغي التثبيت.
+Install did not finish. Check the log. ||| لم يكتمل التثبيت. راجع السجل.
+Install failed: ||| فشل التثبيت:
+Install the Ober Driver script into the runners you pick. Runners without VISE 0.9.0 or newer cannot be picked. ||| ثبّت سكربت Ober Driver في المشغّلات التي تختارها. لا يمكن اختيار المشغّلات التي لا تحتوي على VISE 0.9.0 أو أحدث.
+Install x3GPS ||| تثبيت x3GPS
+Installed (manual install). ||| مثبّت (تثبيت يدوي).
+LARP_DATA_DIR ||| LARP_DATA_DIR
+LarpCity · ||| LarpCity ·
+Leonida Exchange could not be installed: ||| تعذّر تثبيت Leonida Exchange:
+May not work for all runners. Known to work on Vodka, Larpcity, Larp More Better, and Original Larp. ||| قد لا يعمل مع جميع المشغّلات. المعروف أنه يعمل على Vodka وLarpcity وLarp More Better وOriginal Larp.
+NV-Profile ||| NV-Profile
+NV-Profile did not start: ||| لم يبدأ NV-Profile:
+NVIDIA driver profile ||| ملف تعريف تشغيل NVIDIA
+NVIDIA profile command timed out. ||| انتهت مهلة أمر ملف تعريف NVIDIA.
+NVIDIA profile query timed out. ||| انتهت مهلة استعلام ملف تعريف NVIDIA.
+NVIDIA profile… ||| ملف تعريف NVIDIA…
+NVIDIA shader heap unavailable. ||| مساحة shader heap الخاصة بـ NVIDIA غير متاحة.
+New Setup: MiniXS ||| إعداد جديد: MiniXS
+No Custom Radio with Vise Mod release with ||| لا يوجد إصدار Custom Radio with Vise Mod يحمل
+No ViceX release with a vX.Y.Z tag was found. ||| لم يُعثر على إصدار ViceX يحمل وسم vX.Y.Z.
+No release with a zip was found on the release page. ||| لم يُعثر على أي إصدار يحتوي على zip في صفحة الإصدار.
+No runner has VISE 0.9.0 or newer installed. Install VISE first (Vise Mod card). ||| لا يوجد مشغّل مثبت عليه VISE 0.9.0 أو أحدث. ثبّت VISE أولاً (بطاقة Vise Mod).
+No saves folder yet: ||| لا يوجد مجلد حفظ بعد:
+No supported runner is installed yet. Install Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy first. ||| لا يوجد مشغّل مدعوم مثبت بعد. ثبّت Vodka أو Vodka-RDNA أو Larpcity أو Larp More Better أو VIctory - Bogdy أولاً.
+No supported runner was found on this computer. ||| لم يُعثر على أي مشغّل مدعوم على هذا الكمبيوتر.
+No verified saves folder is available for the selected runners. ||| لا يوجد مجلد حفظ موثّق متاح للمشغّلات المختارة.
+No x3GPS release with a vX.Y.Z tag was found. ||| لم يُعثر على إصدار x3GPS يحمل وسم vX.Y.Z.
+Not saved: ||| لم يُحفظ:
+Other mods in these runners still use VISE: ||| مودات أخرى في هذه المشغّلات ما زالت تستخدم VISE:
+Output: ||| المخرجات:
+Pre-Settings did not finish: ||| لم تكتمل الإعدادات المسبقة:
+PresentMon ||| PresentMon
+Re-Save failed: ||| فشلت إعادة الحفظ:
+Re-Saved: ||| أُعيد الحفظ:
+Remove Leonida Exchange from: ||| أزل Leonida Exchange من:
+Remove PandaMart from VODKA's mods folder? Its DLL and catalog are deleted. pandamart.ini (your settings) and your saves are kept. ||| هل تريد إزالة PandaMart من مجلد mods الخاص بـ VODKA؟ سيتم حذف ملف DLL والكتالوج الخاصين به. يبقى pandamart.ini (إعداداتك) وحفظاتك محفوظة.
+Removed the ViceX files. ||| أُزيلت ملفات ViceX.
+Removed x3GPS. ||| أُزيل x3GPS.
+Restore " ||| استعادة "
+Runtime - ||| وقت التشغيل -
+Runtime - Larp More Better ||| وقت التشغيل - Larp More Better
+SHA-256 ||| SHA-256
+Select ||| اختيار
+Select Modmee Version ||| اختر إصدار Modmee
+Select Version - VIctory - Bogdy ||| اختر الإصدار - VIctory - Bogdy
+Select version ||| اختيار الإصدار
+Set your Game Folder in the launcher settings first. ||| عيّن مجلد اللعبة في إعدادات المشغّل أولاً.
+Setting up Pre-Settings. Applying the NVIDIA profile… ||| جارٍ إعداد الإعدادات المسبقة. تطبيق ملف تعريف NVIDIA…
+Setting up Pre-Settings. Downloading: ||| جارٍ إعداد الإعدادات المسبقة. جارٍ التنزيل:
+Setting up Pre-Settings. Writing launch options… ||| جارٍ إعداد الإعدادات المسبقة. كتابة خيارات التشغيل…
+Setup complete. Start the game once: its graphics settings are written as soon as the game creates its settings file. ||| اكتمل الإعداد. شغّل اللعبة مرة واحدة: تُكتب إعدادات رسوماتها فور إنشائها لملف الإعدادات.
+Setup complete. You can start the game now. ||| اكتمل الإعداد. يمكنك تشغيل اللعبة الآن.
+Shader Replace ||| استبدال Shader
+Skipped ||| تم التخطي
+Something is still running for this runner. Wait until it has finished, or stop the game on its page. ||| شيء ما ما زال يعمل لهذا المشغّل. انتظر حتى ينتهي، أو أوقف اللعبة من صفحتها.
+That runner no longer has a saves folder. ||| لم يعد لهذا المشغّل مجلد حفظ.
+The Vodka folder was moved to: ||| نُقل مجلد Vodka إلى:
+The game's settings file is not there yet. Run Configure and start the game once. ||| ملف إعدادات اللعبة غير موجود بعد. شغّل «Configure» وابدأ اللعبة مرة واحدة.
+The previous shared saves were kept at ||| تم الاحتفاظ بالحفظات المشتركة السابقة في
+The runtime download did not finish. Nothing else was changed. Check the log, then try again. ||| لم يكتمل تنزيل وقت التشغيل. لم يتغير أي شيء آخر. راجع السجل، ثم حاول مرة أخرى.
+The same choices as the game's F10 menu. Changes are saved at once; the game reads them when it starts. ||| نفس الخيارات الموجودة في قائمة F10 الخاصة باللعبة. تُحفظ التغييرات فوراً؛ وتقرؤها اللعبة عند بدء تشغيلها.
+The save folder is gone. Start the game once, then press Refresh. ||| مجلد الحفظ غير موجود. شغّل اللعبة مرة واحدة، ثم اضغط «تحديث».
+The settings file could not be read: ||| تعذّر قراءة ملف الإعدادات:
+The update is ready. It installs when the running install or game has finished. ||| التحديث جاهز. سيُثبَّت عند انتهاء التثبيت أو اللعبة الجارية.
+This JF PC Native Controls release has no SHA-256 list, so its download cannot be checked. Install it anyway? ||| لا يحتوي إصدار JF PC Native Controls هذا على قائمة SHA-256، لذا لا يمكن التحقق من تنزيله. هل تريد تثبيته على أي حال؟
+Ultimate Edition ||| Ultimate Edition
+Use Pre-Settings - ||| استخدم الإعدادات المسبقة -
+Use Pre-Settings for AMD ||| استخدم الإعدادات المسبقة لـ AMD
+Use Pre-Settings for Nvidia ||| استخدم الإعدادات المسبقة لـ Nvidia
+VISE was not removed, because its installer could not be downloaded: ||| لم تتم إزالة VISE لأن مثبّته تعذّر تنزيله:
+ViceX is not installed for any runner. ||| ViceX غير مثبت على أي مشغّل.
+Vodka now uses ||| تستخدم Vodka الآن
+Wait until LMB has finished. ||| انتظر حتى ينتهي LMB.
+Which runner is ViceX for? ||| لأي مشغّل ViceX؟
+Which runner is x3GPS for? ||| لأي مشغّل x3GPS؟
+darner.exe must be downloaded into the folder where your game files and the game's exe are ||| يجب تنزيل darner.exe إلى المجلد الذي توجد فيه ملفات اللعبة وملف تشغيلها
+native-bindings.ini is made the first time the game starts with the mod. Start the game once, close it, then press this again. ||| يُنشأ native-bindings.ini في أول مرة تبدأ فيها اللعبة مع المود. شغّل اللعبة مرة واحدة، ثم أغلقها، واضغط هذا مرة أخرى.
+x3GPS is not installed for any runner. ||| x3GPS غير مثبت على أي مشغّل.
+Works with: Darner, Larpcity (Community), Larp More Better, Larp-AMD, Vodka, Vodka-RDNA, VIctory - Bogdy ||| يعمل مع: Darner, Larpcity (المجتمع), Larp More Better, Larp-AMD, Vodka, Vodka-RDNA, VIctory - Bogdy
+Works with: Vodka ||| يعمل مع: Vodka
+Works with: Vodka, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS ||| يعمل مع: Vodka, Larpcity (المجتمع), Larp More Better, Larp-AMD, MiniXS
+Works with: Vodka, Larpcity (Community), Larp More Better, Larp-AMD, Original CNF, Gimzzy ||| يعمل مع: Vodka, Larpcity (المجتمع), Larp More Better, Larp-AMD, Original CNF, Gimzzy
+Works with: Vodka, Larpcity (Community), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory ||| يعمل مع: Vodka, Larpcity (المجتمع), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, Darner ||| يعمل مع: Vodka, Vodka-RDNA, Larpcity (المجتمع), Larp More Better, Darner
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy ||| يعمل مع: Vodka, Vodka-RDNA, Larpcity (المجتمع), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. Install adds it to each of these that is installed. Larpcity, Larp More Better and VIctory - Bogdy get their env.ini changed; your own env.ini is kept as env-old.ini and put back by Delete. ||| يعمل مع: Vodka, Vodka-RDNA, Larpcity (المجتمع), Larp More Better, VIctory - Bogdy. يضيفه التثبيت إلى كل واحد من هؤلاء المثبت. سيتم تغيير env.ini الخاص بـ Larpcity وLarp More Better وVIctory - Bogdy؛ ويُحفظ env.ini الخاص بك كملف env-old.ini ويُعاد عند الحذف.
+Works with: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (Community), Larp More Better, Larp-AMD, Gimzzy, MiniXS ||| يعمل مع: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (المجتمع), Larp More Better, Larp-AMD, Gimzzy, MiniXS
+Works with: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (Community), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory ||| يعمل مع: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (المجتمع), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory
+Works with: Vodka, Vodka-RDNA, VIctory - Bogdy, Larpcity (Community), Larp More Better, Larp-AMD ||| يعمل مع: Vodka, Vodka-RDNA, VIctory - Bogdy, Larpcity (المجتمع), Larp More Better, Larp-AMD
+Leonida Exchange: no installed runner was found to update. ||| Leonida Exchange: لم يُعثر على مشغّل مثبّت لتحديثه.
+Vodka no longer runs from builds, so your mods have been deleted. Download the mods again from the Mods page. ||| لم يعد Vodka يعمل من البناء، لذلك حُذفت مودّاتك. أعد تنزيل المودات من صفحة Mods.
 """;
 }

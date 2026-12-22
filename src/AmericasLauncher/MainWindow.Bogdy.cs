@@ -13,6 +13,7 @@ namespace AmericasLauncher;
 public partial class MainWindow
 {
     private bool _bogdyBusy;
+    private void BogdyLog(string message) => _runnerLogs.Get("victory-bogdy").Write(message);
 
     /// <summary>Install / Update: downloads the newest v-release and unpacks it into the VIctoryBogdy folder.</summary>
     private async void BogdyInstallLast_Click(object sender, RoutedEventArgs e)
@@ -29,7 +30,7 @@ public partial class MainWindow
         try { releases = await BogdyPackage.ListAsync(); }
         catch (Exception ex)
         {
-            Log("VIctory - Bogdy: could not read the releases: " + ex.Message);
+            BogdyLog("Could not load releases: " + ex.Message);
             return;
         }
         if (releases.Count == 0)
@@ -76,16 +77,17 @@ public partial class MainWindow
             var release = chosen ?? (await BogdyPackage.ListAsync()).FirstOrDefault();
             if (release == null)
             {
-                Log("[!!] VIctory - Bogdy: no release with a zip was found on the release page.");
+                BogdyLog("[!!] No release with a zip was found.");
                 return;
             }
-            Log($"=== VIctory - Bogdy {release.Tag}: installing ===");
-            await BogdyPackage.InstallAsync(release, _config.GameFolder, Log);
-            Log($"[ok] VIctory - Bogdy {release.Tag} is installed in {BogdyPackage.Root}.");
+            BogdyLog($"=== Installing release {release.Tag} ===");
+            await BogdyPackage.InstallAsync(release, _config.GameFolder, BogdyLog);
+            UpdateBogdyCard(release.Tag);
+            BogdyLog($"[ok] Installed release {release.Tag} in {BogdyPackage.Root}.");
         }
         catch (Exception ex)
         {
-            Log("[!!] VIctory - Bogdy install failed: " + ex.Message);
+            BogdyLog("[!!] Installation failed: " + ex.Message);
         }
         finally
         {
@@ -103,15 +105,16 @@ public partial class MainWindow
         try
         {
             var latest = (await BogdyPackage.ListAsync()).FirstOrDefault();
+            UpdateBogdyCard(latest?.Tag);
             var installed = BogdyPackage.InstalledTag;
-            if (latest == null) Log("VIctory - Bogdy: no release with a zip was found.");
-            else if (installed == null) Log($"VIctory - Bogdy: latest release {latest.Tag}. Click Install to download it.");
-            else if (installed == latest.Tag) Log($"VIctory - Bogdy: up to date ({installed}).");
-            else Log($"VIctory - Bogdy: a new release is available ({installed} -> {latest.Tag}). Click Install / Update.");
+            if (latest == null) BogdyLog("No release with a zip was found.");
+            else if (installed == null) BogdyLog($"Latest release: {latest.Tag}. Click Install to download it.");
+            else if (installed == latest.Tag) BogdyLog($"Up to date ({installed}).");
+            else BogdyLog($"A new release is available ({installed} -> {latest.Tag}). Click Install / Update.");
         }
         catch (Exception ex)
         {
-            Log("VIctory - Bogdy: could not check for updates: " + ex.Message);
+            BogdyLog("Could not check for updates: " + ex.Message);
         }
         finally
         {
@@ -143,18 +146,46 @@ public partial class MainWindow
     /// <summary>Starts the game with the package's own PLAY.cmd. Its output goes to the launcher's log, with no console window.</summary>
     private async Task BogdyLaunchAsync(RunnerProfile profile, CancellationToken ct)
     {
+#if AVALONIA
+        var play = Path.Combine(BogdyPackage.Root, "linux", "play.sh");   // the package's own start for Proton
+#else
         var play = Path.Combine(BogdyPackage.Root, BogdyPackage.Play);
+#endif
         if (!File.Exists(play))
         {
-            Log($"[!!] {BogdyPackage.Play} is not in {BogdyPackage.Root}. Click Install / Update again.");
+            BogdyLog($"[!!] {Path.GetFileName(play)} is not in {BogdyPackage.Root}. Click Install / Update again.");
             return;
         }
         var mode = BogdyPackage.PictureMode(ConsoleModeFor(profile) != "x");
         BogdyPackage.SaveConsole(mode);
-        Log($"=== Running {BogdyPackage.Play} ({mode}) ===");
+        BogdyLog($"=== Running {Path.GetFileName(play)} ({mode}) ===");
         var environment = new Dictionary<string, string?> { ["VICTORY_PICTURE_MODE"] = mode };
-        var code = await ProcessRunner.RunAsync("cmd.exe", $"/d /c \"\"{play}\"\"", BogdyPackage.Root, Log, ct, environment);
-        Log($"{BogdyPackage.Play} exited with code {code}.");
+#if AVALONIA
+        // The same Proton, prefix and shader compiler as the other runners; saves and settings stay in the package's folder.
+        await Proton.EnsureAsync(BogdyLog, ct);
+        environment["VICTORY_LINUX_DATA"] = BogdyPackage.Root;
+        environment["VICTORY_LINUX_PREFIX"] = Paths.Prefix;
+        environment["VICTORY_LINUX_CACHE"] = BogdyPackage.Root;
+        environment["PATH"] = Path.GetDirectoryName(Proton.UmuRun) + ":" + Environment.GetEnvironmentVariable("PATH");
+        // The script takes a folder only; umu's short names ("GE-Proton") would stop it.
+        if (Environment.GetEnvironmentVariable("PROTONPATH") is { Length: > 0 } proton && !Directory.Exists(proton)) environment["PROTONPATH"] = null;
+        // The script insists on one exact version of Microsoft's shader compiler, beside the exe.
+        if (!File.Exists(Path.Combine(BogdyPackage.Root, "d3dcompiler_47.dll")))
+        {
+            BogdyLog("[..] Downloading Microsoft's shader compiler (Windows SDK, needs cabextract)...");
+            var setup = Path.Combine(BogdyPackage.Root, "linux", "setup.sh");
+            if (await ProcessRunner.RunAsync("bash", $"\"{setup}\" --install-compiler", BogdyPackage.Root, BogdyLog, ct, environment) != 0)
+            {
+                BogdyLog("[!!] The shader compiler was not installed. See the message above.");
+                return;
+            }
+        }
+        var code = await ProcessRunner.RunInteractiveAsync("bash", "", BogdyPackage.Root, BogdyLog, _ => { }, ct, environment, closeInput: true,
+            argumentList: [play, "--console", mode, _config.GameFolder], limitMemory: true);
+#else
+        var code = await ProcessRunner.RunAsync("cmd.exe", $"/d /c \"\"{play}\"\"", BogdyPackage.Root, BogdyLog, ct, environment);
+#endif
+        BogdyLog($"{Path.GetFileName(play)} exited with code {code}.");
     }
 
     private void BogdyAddMod_Click(object sender, RoutedEventArgs e)
@@ -172,11 +203,11 @@ public partial class MainWindow
         try
         {
             var written = BogdyMods.Install(dialog.FileName);
-            Log($"[ok] VIctory - Bogdy mod installed: {string.Join(", ", written)}");
+            BogdyLog($"[ok] Mod installed: {string.Join(", ", written)}");
         }
         catch (Exception ex)
         {
-            Log("[!!] VIctory - Bogdy mod was not installed: " + ex.Message);
+            BogdyLog("[!!] Mod was not installed: " + ex.Message);
         }
     }
 
@@ -188,10 +219,20 @@ public partial class MainWindow
     {
         if (keys.Contains("XeSS") && !File.Exists(Path.Combine(BogdyPackage.Root, "xess", "libxess.dll")))
             log("[!!] XeSS is part of the package: click Install / Update to get it again.");
+#if AVALONIA
+        // The Linux package comes with every runtime file; the script that fetches single ones needs PowerShell.
+        string[] needed = ["D3D12/D3D12Core.dll", "SDL3.dll", "fsr/amd_fidelityfx_loader_dx12.dll",
+            "fsr/amd_fidelityfx_upscaler_dx12.dll", "fsr/amd_fidelityfx_framegeneration_dx12.dll"];
+        var missing = needed.Where(f => !File.Exists(Path.Combine(BogdyPackage.Root, f))).ToList();
+        log(missing.Count == 0 ? "Runtime: all files are in place."
+            : $"[!!] Missing: {string.Join(", ", missing)}. Click Install / Update to get them again.");
+        await Task.CompletedTask;
+        return missing.Count == 0;
+#else
         var script = Path.Combine(BogdyPackage.Root, "scripts", "CHECK_DEPS_AMD.ps1");
         if (!File.Exists(script))
         {
-            log("[!!] scripts\\CHECK_DEPS_AMD.ps1 is not in the VIctory - Bogdy folder. Click Install / Update again.");
+            log("[!!] scripts\\CHECK_DEPS_AMD.ps1 is not in the install folder. Click Install / Update again.");
             return false;
         }
         log("=== Runtime: checking the files, downloading the missing pinned ones ===");
@@ -200,5 +241,6 @@ public partial class MainWindow
             BogdyPackage.Root, log, CancellationToken.None);
         log(code == 0 ? "Runtime: all files are in place." : $"Runtime: the check ended with code {code}. See the messages above.");
         return code == 0;
+#endif
     }
 }

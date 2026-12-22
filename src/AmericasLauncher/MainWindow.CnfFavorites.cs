@@ -20,8 +20,6 @@ public partial class MainWindow
         (CnfCardCommunity, "cnf:community"),
         (CnfCardAmd, "cnf:amd"),
         (CnfCardBogdy, "victory-bogdy"),
-        (CnfCardGimzzy, "cnf:gimzzy"),
-        (CnfCardOriginal, "cnf:original"),
         (CnfCardLmb, "cnf:lmb"),
     ];
 

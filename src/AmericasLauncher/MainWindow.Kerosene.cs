@@ -9,7 +9,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using ;
+using System.Windows.Threading;
 #endif
 using AmericasLauncher.Services;
 
@@ -35,11 +35,12 @@ public partial class MainWindow
     [
         new("Vodka", () => { var p = RuntimeVodkaProfile(); return p == null ? null : VodkaOutputDir(p); }, "vodka.exe", KeroseneService.Kind.Larp, false),
         new("Larpcity (Community)", () => CnfCommunityFolder is { Length: > 0 } f ? f : null, Path.Combine("bin", "larp.exe"), KeroseneService.Kind.Larp, false),
+        new("Larp More Better", () => LmbService.IsInstalled ? LmbService.Root : null, Path.Combine("bin", "larp.exe"), KeroseneService.Kind.Larp, false),
         new("Larp-AMD", () => CnfAmdFolder is { Length: > 0 } f ? f : null, Path.Combine("bin", "larp.exe"), KeroseneService.Kind.Larp, false),
         new("Original CNF", () => CnfOriginalFolder is { Length: > 0 } f ? f : null, Path.Combine("bin", "larp.exe"), KeroseneService.Kind.Larp, false),
         new("Gimzzy", () => CnfGimzzyFolder is { Length: > 0 } f ? f : null, Path.Combine("bin", "larp.exe"), KeroseneService.Kind.Larp, false),
         new("MiniXS", () => MiniXsService.Dir, "MiniXS.exe", KeroseneService.Kind.Larp, true),
-        new("Darner", () => _config.NvidiaFolder, "darner.exe", KeroseneService.Kind.Victory, false),
+        new("Darner", () => _config.DarnerFolder, "darner.exe", KeroseneService.Kind.Victory, false),
         new("ReVIctory", () => _config.ReVIctoryFolder, "victory.exe", KeroseneService.Kind.Victory, false),
     ];
 
@@ -108,7 +109,6 @@ public partial class MainWindow
         _keroseneBusy = true;
         KeroseneStatusText.Text = status;
         RefreshKerosenePanel();
-        Log($"[Kerosene] {title} (log: {log})");
         Process proc;
         try { proc = Process.Start(psi)!; }
         catch (Exception ex)
@@ -252,6 +252,7 @@ public partial class MainWindow
         RefreshKerosenePanel();
 
         // The loader is removed only when it is the release's own file (the larp zip's bin\xinput1_4.dll).
+        string? loaderWarning = null;
         string? loaderHash = null;
         try
         {
@@ -264,7 +265,7 @@ public partial class MainWindow
                 loaderHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fs));
             }
         }
-        catch (Exception ex) { Log($"[Kerosene] Could not read the release loader; xinput1_4.dll is kept: {ex.Message}"); }
+        catch (Exception ex) { loaderWarning = $"[Kerosene] Could not read the release loader; xinput1_4.dll is kept: {ex.Message}"; }
 
         var errors = new List<string>();
         var removed = 0;
@@ -308,8 +309,8 @@ public partial class MainWindow
         }
         catch (IOException ex) { errors.Add($"installs.txt: {ex.Message}"); }
 
-        Log($"[Kerosene] Removed {removed} file(s) from {mods.Count} mods folder(s).");
         var summary = $"Removed {removed} file(s). The Kerosene folder (settings, bookmarks, outfits) was kept.";
+        if (loaderWarning != null) summary += Environment.NewLine + loaderWarning;
         if (errors.Count > 0) summary += "\r\n\r\nCould not remove:\r\n" + string.Join("\r\n", errors) + "\r\n\r\nClose the game and try again.";
         _keroseneBusy = false;
         KeroseneStatusText.Text = errors.Count == 0 ? "Removed." : "Some files could not be removed.";

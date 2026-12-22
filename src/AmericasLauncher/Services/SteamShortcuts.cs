@@ -85,16 +85,22 @@ public static class SteamShortcuts
         return list;
     }
 
-    /// <summary>Added: new shortcuts. Updated: an existing shortcut for the same launcher exe was replaced (its name may have changed).</summary>
-    public sealed record AddResult(int Added, int Updated, List<string> Errors);
+    /// <summary>
+    /// Added: new shortcuts. Updated: an existing shortcut for the same launcher exe and runner was replaced (its name may
+    /// have changed). ConfigDirs: the account config folders written, for the library art (grid) beside them.
+    /// </summary>
+    public sealed record AddResult(int Added, int Updated, List<string> Errors, uint AppId, List<string> ConfigDirs);
 
     /// <summary>
-    /// Adds the shortcut to every account. Earlier shortcuts to the same launcher are replaced, so a changed name is picked up.
+    /// Adds the shortcut to every account. An earlier shortcut to the same launcher that starts the same runner (the
+    /// same --play id, or none) is replaced, so a changed name is picked up; shortcuts for other runners are kept.
     /// </summary>
-    public static AddResult AddShortcut(string steam, string quotedExe, string quotedStartDir, string name, string launchOptions)
+    public static AddResult AddShortcut(string steam, string quotedExe, string quotedStartDir, string name, string launchOptions, string icon = "")
     {
         int added = 0, updated = 0;
         var errors = new List<string>();
+        var dirs = new List<string>();
+        var playId = PlayIdOf(launchOptions);
         foreach (var file in ShortcutFiles(steam))
         {
             var tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -107,7 +113,8 @@ public static class SteamShortcuts
                     ?? throw new InvalidDataException("no shortcuts section");
 
                 int before = shortcuts.Count;
-                shortcuts.RemoveAll(e => e.Value is List<Node> l && IsSame(l, quotedExe));
+                shortcuts.RemoveAll(e => e.Value is List<Node> l && IsSame(l, quotedExe)
+                    && string.Equals(PlayIdOf(Str(l, "LaunchOptions")), playId, StringComparison.OrdinalIgnoreCase));
                 bool replaced = shortcuts.Count != before;
 
                 var appId = AppId(quotedExe, name);
@@ -117,7 +124,7 @@ public static class SteamShortcuts
                     new(TypeString, "appname", name),
                     new(TypeString, "exe", quotedExe),
                     new(TypeString, "StartDir", quotedStartDir),
-                    new(TypeString, "icon", ""),
+                    new(TypeString, "icon", icon),
                     new(TypeString, "ShortcutPath", ""),
                     new(TypeString, "LaunchOptions", launchOptions),
                     new(TypeInt, "IsHidden", 0),
@@ -143,6 +150,7 @@ public static class SteamShortcuts
                 File.WriteAllBytes(tmp, WriteFile(top));
                 File.Move(tmp, file, overwrite: true);
                 if (replaced) updated++; else added++;
+                if (Path.GetDirectoryName(file) is { } written) dirs.Add(written);
             }
             catch (Exception ex)
             {
@@ -154,7 +162,18 @@ public static class SteamShortcuts
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         }
-        return new AddResult(added, updated, errors);
+        return new AddResult(added, updated, errors, AppId(quotedExe, name), dirs);
+    }
+
+    /// <summary>The runner id after --play in a shortcut's launch options, or null when it has none.</summary>
+    public static string? PlayIdOf(string? launchOptions)
+    {
+        if (string.IsNullOrWhiteSpace(launchOptions)) return null;
+        var parts = launchOptions.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < parts.Length - 1; i++)
+            if (parts[i].Trim('"').ToLowerInvariant() is "--play" or "-play" or "/play")
+                return parts[i + 1].Trim('"').ToLowerInvariant();
+        return null;
     }
 
     private static bool IsSame(List<Node> entry, string quotedExe) =>

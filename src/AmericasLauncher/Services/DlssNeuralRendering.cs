@@ -10,7 +10,7 @@ namespace AmericasLauncher.Services;
 
 /// <summary>
 /// DLSS 5 Neural Rendering (experimental, off by default in VODKA). The same pins as VODKA's own launcher
-/// (launcher/src-tauri/src/runtimes.rs): one 745 MB archive, one DLL taken out of it.
+/// (launcher/src-tauri/src/runtimes.rs): one 745 MB archive, up to two DLLs on mixed systems.
 ///  - RTX 50 (Blackwell): the NVIDIA-signed nvngx_dlssnr.dll, in dlss\.
 ///  - RTX 20/30/40: the unsigned openNR build, in dlss-nr-compat\. It must never be on NGX's search path (dlss\).
 /// </summary>
@@ -31,59 +31,73 @@ internal static class DlssNeuralRendering
     private const string CompatMember = "nvngx_dlssnr.dll";
     private const string CompatSha256 = "CDFA6C1EC784867182164C7836F324F087B5C9F374D0C9FE46F54999FEABF3ED";
 
-    // RTX 50 series, including RTX PRO Blackwell. "RTX 5000 Ada" is an older card with the same model number.
-    private static readonly Regex BlackwellName = new(@"\bRTX (PRO )?50\d{2}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-    private static readonly HttpClient Http = CreateClient();
-    private static readonly Lazy<bool> Blackwell = new(() => IsBlackwell(NvidiaGpuName()));
-
-    /// <summary>True when this PC has an RTX 50 (Blackwell) NVIDIA card, which gets the signed build.</summary>
-    public static bool IsBlackwellCard => Blackwell.Value;
-
-    /// <summary>The one file this PC needs, relative to vodka.exe's folder.</summary>
-    public static string RelativePath => Path.Combine(IsBlackwellCard ? SignedFolder : CompatFolder, Dll);
-
-    /// <summary>True when <paramref name="relativePath"/> is the file this PC needs (the other variant does not count here).</summary>
-    public static bool Applies(string relativePath) =>
-        string.Equals(relativePath.Replace('/', '\\'), RelativePath, StringComparison.OrdinalIgnoreCase);
-
-    internal static bool IsBlackwell(string gpuName) =>
-        !string.IsNullOrWhiteSpace(gpuName) && BlackwellName.IsMatch(gpuName) &&
-        !gpuName.Contains("Ada", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>The name of the first NVIDIA display adapter in the registry, or "" when there is none.</summary>
-    private static string NvidiaGpuName()
+    internal sealed record Build(string Folder, string Member, string Sha256)
     {
+        public string RelativePath => Path.Combine(Folder, Dll);
+    }
+
+    private static readonly Build Signed = new(SignedFolder, SignedMember, SignedSha256);
+    private static readonly Build Compat = new(CompatFolder, CompatMember, CompatSha256);
+    private static readonly Lazy<Build[]> Required = new(() => BuildsFor(NvidiaGpuNames()));
+    private static readonly HttpClient Http = CreateClient();
+
+    // A workstation's model number alone is ambiguous (e.g. RTX 5000 Ada vs RTX PRO 5000 Blackwell).
+    private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+    private static readonly Regex BlackwellName = new(
+        @"\bRTX\s+(?:50[1-9]\d(?:Ti|D)?|PRO\s+(?:5000|\d{3,4}\s+Blackwell))\b", Options);
+    private static readonly Regex OlderRtxName = new(
+        @"\bRTX\s+(?:[234]0[1-9]\d(?:Ti|D)?|A\d{3,4}|\d{4}(?:\s+SFF)?\s+Ada)\b", Options);
+
+    // The runner selects the adapter at launch. Registry order must not decide which builds are available.
+    internal static Build[] BuildsFor(IEnumerable<string> names)
+    {
+        bool signed = false, compat = false;
+        foreach (var name in names)
+        {
+            if (BlackwellName.IsMatch(name)) signed = true;
+            else if (OlderRtxName.IsMatch(name)) compat = true;
+        }
+        if (!signed) return [Compat]; // Keep the previous fallback when detection is unavailable.
+        return compat ? [Signed, Compat] : [Signed];
+    }
+
+    public static bool Applies(string relativePath) =>
+        Required.Value.Any(b => string.Equals(relativePath.Replace('/', '\\'), b.RelativePath, StringComparison.OrdinalIgnoreCase));
+
+    public static bool Installed(string dir) =>
+        Required.Value.All(b => File.Exists(Path.Combine(dir, b.RelativePath)));
+
+    private static List<string> NvidiaGpuNames()
+    {
+        var names = new List<string>();
         try
         {
             using var classKey = Registry.LocalMachine.OpenSubKey(
                 @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
-            if (classKey == null) return "";
+            if (classKey == null) return names;
             foreach (var sub in classKey.GetSubKeyNames())
             {
                 if (!Regex.IsMatch(sub, @"^\d{4}$")) continue;
-                using var adapter = classKey.OpenSubKey(sub);
-                if (adapter?.GetValue("DriverDesc") is string desc && desc.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
-                    return desc;
+                try
+                {
+                    using var adapter = classKey.OpenSubKey(sub);
+                    if (adapter?.GetValue("DriverDesc") is string desc && desc.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+                        names.Add(desc);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
-        return "";
+        return names;
     }
 
-    /// <summary>
-    /// Downloads the pinned archive, takes the one DLL this PC needs out of it and puts it into
-    /// <paramref name="outputDir"/>. Nothing is replaced unless the DLL matches its pinned SHA-256.
-    /// </summary>
+    /// <summary>Download once, then verify every required DLL before replacing any installed file.</summary>
     internal static async Task<bool> InstallAsync(string outputDir, Action<string> log, CancellationToken ct)
     {
-        var signed = IsBlackwellCard;
-        var (folder, member, sha) = signed
-            ? (SignedFolder, SignedMember, SignedSha256)
-            : (CompatFolder, CompatMember, CompatSha256);
-        log(signed
-            ? $"DLSS 5 Neural Rendering: RTX 50 detected, using the NVIDIA-signed build in {folder}\\."
-            : $"DLSS 5 Neural Rendering: using the unsigned openNR build in {folder}\\ (RTX 20/30/40).");
+        foreach (var build in Required.Value)
+            log(build == Signed
+                ? $"DLSS 5 Neural Rendering: Blackwell detected, using the NVIDIA-signed build in {build.Folder}\\."
+                : $"DLSS 5 Neural Rendering: using the unsigned openNR build in {build.Folder}\\ (RTX 20/30/40).");
         log("Downloading the archive (about 745 MB) from github.com/ShyVortex/dlss-unlocked...");
 
         var temp = Path.Combine(Path.GetTempPath(), "AmericasLauncher-nr-" + Guid.NewGuid().ToString("N"));
@@ -106,35 +120,7 @@ internal static class DlssNeuralRendering
             }
 
             using var zip = ZipFile.OpenRead(archive);
-            var entry = zip.GetEntry(member);
-            if (entry == null)
-            {
-                log($"[!!] {member} is not in the archive. Nothing was installed.");
-                return false;
-            }
-            if (entry.Length > MaxMemberBytes)
-            {
-                log($"[!!] {member} is larger than expected. Nothing was installed.");
-                return false;
-            }
-
-            var dir = Path.Combine(outputDir, folder);
-            Directory.CreateDirectory(dir);
-            var staged = Path.Combine(dir, Dll + ".new");
-            await using (var source = entry.Open())
-            await using (var target = File.Create(staged))
-                await source.CopyToAsync(target, ct);
-
-            if (!string.Equals(Sha256(staged), sha, StringComparison.OrdinalIgnoreCase))
-            {
-                File.Delete(staged);
-                log($"[!!] {Dll} does not match its pinned SHA-256. The installed file was not changed.");
-                return false;
-            }
-
-            File.Move(staged, Path.Combine(dir, Dll), overwrite: true);
-            log($"[ok] {Path.Combine(folder, Dll)} installed.");
-            return true;
+            return await InstallBuildsAsync(zip, Required.Value, outputDir, log, ct);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException
                                    or UnauthorizedAccessException or OperationCanceledException)
@@ -145,6 +131,48 @@ internal static class DlssNeuralRendering
         finally
         {
             try { Directory.Delete(temp, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    internal static async Task<bool> InstallBuildsAsync(ZipArchive zip, Build[] builds, string outputDir,
+        Action<string> log, CancellationToken ct)
+    {
+        var staging = Path.Combine(outputDir, ".dlssnr-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(staging);
+            foreach (var build in builds)
+            {
+                var entry = zip.GetEntry(build.Member);
+                if (entry == null || entry.Length > MaxMemberBytes)
+                {
+                    log($"[!!] {build.Member} is missing or larger than expected. Nothing was installed.");
+                    return false;
+                }
+                var staged = Path.Combine(staging, build.Folder);
+                await using (var source = entry.Open())
+                await using (var target = File.Create(staged))
+                    await source.CopyToAsync(target, ct);
+
+                if (!string.Equals(Sha256(staged), build.Sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    log($"[!!] {build.Member} does not match its pinned SHA-256. Nothing was installed.");
+                    return false;
+                }
+            }
+
+            ct.ThrowIfCancellationRequested();
+            foreach (var build in builds)
+            {
+                Directory.CreateDirectory(Path.Combine(outputDir, build.Folder));
+                File.Move(Path.Combine(staging, build.Folder), Path.Combine(outputDir, build.RelativePath), overwrite: true);
+                log($"[ok] {build.RelativePath} installed.");
+            }
+            return true;
+        }
+        finally
+        {
+            try { Directory.Delete(staging, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 

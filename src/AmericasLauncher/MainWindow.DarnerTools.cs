@@ -8,7 +8,7 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher;
 
 /// <summary>
-/// Darner's own download commands (darner get-dlss, darner get-fsr) and the settings file, from the Nvidia page.
+/// Darner's own download commands (darner get-dlss, darner get-fsr) and the settings file, from the Darner page.
 /// </summary>
 public partial class MainWindow
 {
@@ -22,7 +22,7 @@ public partial class MainWindow
     /// </summary>
     private void RunDarnerCommand(string command)
     {
-        if (!NvidiaInstalled)
+        if (!DarnerInstalled)
         {
             LocBox.Show("Install darner.exe first (Install last or Install old).", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
@@ -34,10 +34,10 @@ public partial class MainWindow
         }
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/k \"\"{NvidiaExe}\" {command}\"")
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/k \"\"{DarnerExe}\" {command}\"")
             {
                 UseShellExecute = true,
-                WorkingDirectory = _config.NvidiaFolder
+                WorkingDirectory = _config.DarnerFolder
             });
         }
         catch (Exception ex)
@@ -52,37 +52,37 @@ public partial class MainWindow
     /// </summary>
     private async Task RunDarnerCommandInLogAsync(string command)
     {
-        if (_nvidiaRunning || _nvidiaBusy)
+        if (_darnerRunning || _darnerBusy)
         {
             LocBox.Show("Stop the game before running this.", "Darner", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var cts = new CancellationTokenSource();
-        _nvidiaCts = cts;
-        _nvidiaRunning = true;
-        UpdateNvidiaState();
-        NvidiaLog($"> darner {command}");
+        _darnerCts = cts;
+        _darnerRunning = true;
+        UpdateDarnerState();
+        DarnerLog($"> darner {command}");
         try
         {
             var ok = command == "get-dlss"
-                ? await DarnerSdkService.GetDlssAsync(NvidiaLog, cts.Token)
-                : await DarnerSdkService.GetFsrAsync(NvidiaLog, cts.Token);
-            if (!ok) NvidiaLog("[!!] The files did not all arrive (see above).");
+                ? await DarnerSdkService.GetDlssAsync(DarnerLog, cts.Token)
+                : await DarnerSdkService.GetFsrAsync(DarnerLog, cts.Token);
+            if (!ok) DarnerLog("[!!] The files did not all arrive (see above).");
         }
         catch (OperationCanceledException)
         {
-            NvidiaLog("Stopped.");
+            DarnerLog("Stopped.");
         }
         catch (Exception ex)
         {
-            NvidiaLog("ERROR: " + ex.Message);
+            DarnerLog("ERROR: " + ex.Message);
         }
         finally
         {
-            _nvidiaCts = null;
+            _darnerCts = null;
             cts.Dispose();
-            _nvidiaRunning = false;
-            UpdateNvidiaState();
+            _darnerRunning = false;
+            UpdateDarnerState();
         }
     }
 

@@ -36,6 +36,8 @@ public partial class MainWindow
         new("vodka-rdna", "Vodka-RDNA", () => { var p = RuntimeRdnaProfile(); return p == null ? null : VodkaOutputDir(p); }, "vodka.exe", ""),
         new("victory-bogdy", "VIctory - Bogdy", () => { var p = RuntimeBogdyProfile(); return p == null ? null : VodkaOutputDir(p); }, "victory-amd.exe", ""),
         new("minixs", "MiniXS", () => MiniXsService.Dir, "MiniXS.exe", ""),
+        // LMB: its bin folder is the runtime folder (larp.exe is in bin).
+        new("lmb", "Larp More Better", () => LmbService.BinDir, "larp.exe", ""),
     ];
 
     private async Task RefreshRuntimePageAsync()
@@ -206,11 +208,25 @@ public partial class MainWindow
             _ => RuntimeVodkaProfile()
         };
         if (profile == null) { show("Vodka profile not found; its source supplies the runtime script."); return false; }
+        if (runner.Id == "lmb")
+        {
+            // LMB's own get-runtimes.ps1 downloads straight into its bin folder, as its runtime dialog does.
+            if (!Directory.Exists(LmbService.BinDir)) { show("Install Larp More Better first."); return false; }
+            var lmbScript = Path.Combine(AppContext.BaseDirectory, "assets", "lmb", "get-runtimes.ps1");
+            var lmbDone = await RuntimeScript.RunAsync(lmbScript, LmbService.Root, LmbService.BinDir, [component], line =>
+                {
+                    _runnerLogs.Get(runner.Id).Write(line);
+                    show(line);
+                }, CancellationToken.None);
+            _runtimeNotice = lmbDone ? $"{component}: installed into {LmbService.BinDir}." : $"{component}: did not finish. Check the log.";
+            show(_runtimeNotice);
+            return lmbDone;
+        }
         if (runner.Id == "minixs")
         {
             // Downloads straight into the MiniXS folder, at the paths MiniXS reads (as its Runtime dialog does).
             Directory.CreateDirectory(MiniXsService.Dir);
-            return await DownloadVodkaRuntimesAsync(profile, new[] { component }, show, MiniXsService.Dir);
+            return await DownloadVodkaRuntimesAsync(profile, new[] { component }, show, MiniXsService.Dir, runner.Id);
         }
         var folder = runner.Folder();
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) { show("The runner folder was not found."); return false; }
@@ -226,7 +242,7 @@ public partial class MainWindow
         try
         {
             show($"Downloading {component}...");
-            if (!await DownloadVodkaRuntimesAsync(profile, new[] { component }, show, stage)) return false;
+            if (!await DownloadVodkaRuntimesAsync(profile, new[] { component }, show, stage, RunnerLogKey(runner.Id))) return false;
 
             // The script verified every file it downloaded against its pinned SHA-256; they are matched here by name.
             var staged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -269,6 +285,14 @@ public partial class MainWindow
         // Project-Kovak and VIctory-Bogdy need the same runtime files as Vodka.
         if (runnerId is "vodka" or "vodka-rdna" or "kovak" or "victory-bogdy")
             return manifest.TryGetValue(runnerId is "kovak" or "victory-bogdy" ? "vodka" : runnerId, out set!);
+        if (runnerId == "lmb")
+        {
+            // LMB uses the same component files as Vodka, downloaded by its own get-runtimes.ps1.
+            set = null!;
+            if (!manifest.TryGetValue("vodka", out var lmbVodka)) return false;
+            set = new RuntimeCheck.RuntimeSet(runnerId, lmbVodka.Files.ToList());
+            return true;
+        }
         if (runnerId == "minixs")
         {
             // MiniXS: the components of its own list (the same files as the MiniXS runtime dialog).

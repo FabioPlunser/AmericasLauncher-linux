@@ -31,9 +31,17 @@ public partial class MainWindow
         _ => CommunityPage,
     };
 
+    /// <summary>Returns the release API base URL for the requested community runner.</summary>
+    private static string CommunityApiFor(CnfRunner runner) => runner switch
+    {
+        CnfRunner.Amd => AmdApi,
+        CnfRunner.Gimzzy => GimzzyApi,
+        _ => CommunityApi,
+    };
+
     private static async Task<JsonElement> GetCommunityApiAsync(CnfRunner runner, string path)
     {
-        var api = runner switch { CnfRunner.Amd => AmdApi, CnfRunner.Gimzzy => GimzzyApi, _ => CommunityApi };
+        var api = CommunityApiFor(runner);
         using var resp = await ApiHttp.GetAsync($"{api}/{path}");
         resp.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
@@ -195,58 +203,36 @@ public partial class MainWindow
         return builds;
     }
 
-    /// <summary>
-    /// Finds the newest stable release that has a downloadable zip and keeps its tag and download.
-    /// Prereleases (release candidates, test builds) are skipped, so Install last and the update dot never offer one;
-    /// Install old still lists them. Only when no stable release has a zip is the newest prerelease used.
-    /// </summary>
-    private async Task<bool> CommunityFetchLatestAsync()
+    /// <summary>Finds a compatible release and pairs its full download with the matching update archive when available.</summary>
+    private static async Task<(string Tag, string Url, string? UpdateUrl)> ReadCommunityReleaseAsync(CnfRunner runner, string platform)
     {
-        try
-        {
-            var releases = await GetCommunityApiAsync(CnfActive, "releases?per_page=30");
-            if (releases.ValueKind == JsonValueKind.Array)
-            {
-                JsonElement? chosen = null;
-                var chosenUrl = "";
-                foreach (var release in releases.EnumerateArray())
-                {
-                    var url = CnfLinuxBuild ? CommunityLinuxUrl(release) : CommunityDownloadUrl(CnfActive, release, SelectedCommunityPlatform);
-                    if (url.Length == 0) continue;
-                    var pre = release.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True;
-                    if (!pre)
-                    {
-                        chosen = release;
-                        chosenUrl = url;
-                        break;
-                    }
-                    if (chosen == null)
-                    {
-                        chosen = release;
-                        chosenUrl = url;
-                    }
-                }
-                if (chosen is { } found)
-                {
-                    _cnfLatestTag = JsonText(found, "tag_name");
-                    _cnfLatestUrl = chosenUrl;
-                    _cnfLatestUpdateUrl = CnfActive == CnfRunner.Community ? CommunityUpdateUrl(found, chosenUrl) : null;
-                    _cnfUnreachable = false;
-                    return true;
-                }
-            }
+        var releases = await GetCommunityApiAsync(runner, "releases?per_page=30");
+        var (release, url) = SelectCommunityRelease(releases, runner, platform);
+        var tag = JsonText(release, "tag_name");
+        if (tag.Length == 0) throw new InvalidOperationException("the latest release has no tag.");
+
+        var updateUrl = runner == CnfRunner.Community ? CommunityUpdateUrl(release, url) : null;
+        return (tag, url, updateUrl);
+    }
+
+    /// <summary>Releases arrive newest first. Use a prerelease only if no stable build matches the platform.</summary>
+    internal static (JsonElement Release, string Url) SelectCommunityRelease(JsonElement releases, CnfRunner runner, string platform)
+    {
+        if (releases.ValueKind != JsonValueKind.Array)
             throw new InvalidOperationException("no release has a downloadable zip.");
-        }
-        catch (Exception ex)
+
+        (JsonElement Release, string Url)? fallback = null;
+        foreach (var release in releases.EnumerateArray())
         {
-            _cnfLatestTag = null;
-            _cnfLatestUrl = null;
-            _cnfLatestUpdateUrl = null;
-            _cnfUnreachable = IsNetworkError(ex);
-            _cnfNote = CnfReadError("Could not read the community releases", ex,
-                CnfActive == CnfRunner.Amd ? AmdApi : CnfActive == CnfRunner.Gimzzy ? GimzzyApi : CommunityApi);
-            return false;
+            var url = CommunityDownloadUrl(runner, release, platform);
+            if (url.Length == 0) continue;
+
+            var prerelease = release.TryGetProperty("prerelease", out var flag) && flag.ValueKind == JsonValueKind.True;
+            if (!prerelease) return (release, url);
+            fallback ??= (release, url);
         }
+
+        return fallback ?? throw new InvalidOperationException("no release has a downloadable zip.");
     }
 
     /// <summary>Use the release file name to match each FULL asset to its UPDATE asset.</summary>

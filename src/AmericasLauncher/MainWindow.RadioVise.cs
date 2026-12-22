@@ -86,13 +86,13 @@ public partial class MainWindow
         if (Directory.Exists(root)) Directory.Delete(root, true);
         Directory.CreateDirectory(root);
         var zip = Path.Combine(root, name);
-        using (var dl = await NvidiaHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
+        using (var dl = await DownloadHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
         {
             dl.EnsureSuccessStatusCode();
             await using var fs = File.Create(zip);
             await dl.Content.CopyToAsync(fs);
         }
-        await DownloadCheck.EnsureFileAsync(NvidiaHttp, url, zip);
+        await DownloadCheck.EnsureFileAsync(DownloadHttp, url, zip);
         ZipFile.ExtractToDirectory(zip, pkg);
         File.Delete(zip);
         return FindViseInstaller(pkg) ?? throw new InvalidDataException("The VISE bundle has no " + ViseInstaller + ".");

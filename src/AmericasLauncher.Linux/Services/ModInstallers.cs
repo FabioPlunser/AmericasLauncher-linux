@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace AmericasLauncher.Services;
 
@@ -263,5 +264,111 @@ public static class ModInstallers
             var path = Under(exeDir, dir);
             if (Directory.Exists(path)) Directory.Delete(path, true);
         }
+    }
+
+    // ---- Leonida Exchange -----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// What the release's Install.ps1 does for one runner: checks its files against runtime/SHA256SUMS.txt, refuses a
+    /// VISE it did not bring (an older one, or files of another mod), saves what it replaces into Leonida-backups and puts
+    /// everything back when a copy fails. A newer VISE stays, and only the plugin and its scripts are added.
+    /// <paramref name="ours"/>: the launcher installed it here before, so its older files may be replaced.
+    /// </summary>
+    public static void Leonida(string package, string exe, string exeDir, bool ours, Action<string> log)
+    {
+        if (Proton.FindExeProcesses(exe).Count > 0) throw new IOException("The game is running. Close it, then install again.");
+        var runtime = Path.Combine(package, "runtime");
+        var sums = File.ReadLines(Path.Combine(runtime, "SHA256SUMS.txt")).Where(l => l.Length > 66)
+            .ToDictionary(l => l[66..].Trim().Replace('\\', '/'), l => l[..64], StringComparer.OrdinalIgnoreCase);
+        string Checked(string relative)
+        {
+            var source = Under(runtime, relative);
+            if (!sums.TryGetValue(relative, out var hash) || !Sha256(source).Equals(hash, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"{relative} does not match the package's SHA-256 list. Nothing was installed.");
+            return source;
+        }
+
+        var bundled = BundleVersion(Under(runtime, "vise-bundle.json"))
+            ?? throw new InvalidDataException("The package names no VISE version.");
+        var bundle = Under(exeDir, "vise-bundle.json");
+        var installed = BundleVersion(bundle);
+        if (File.Exists(bundle) && installed == null) throw new InvalidDataException("vise-bundle.json in the runner folder cannot be read.");
+        var newer = installed != null && installed > bundled;
+        if (newer && !File.Exists(Under(exeDir, "vise_core.dll")))
+            throw new InvalidDataException("The runner folder has a vise-bundle.json but no vise_core.dll. Install VISE again first.");
+        if (installed != null && installed < bundled && !ours)
+            throw new InvalidDataException($"VISE {installed} is installed for this runner; Leonida Exchange needs {bundled}. Update VISE first.");
+
+        var plan = new List<(string Source, string Target)> { (Checked("plugins/LeonidaExchange.asi"), "plugins/LeonidaExchange.asi") };
+        if (!newer)
+            foreach (var name in new[] { "vise_core.dll", "vise-luau.asi", "profiles/1.0.2.1.json", "profiles/natives.1.0.2.1.json",
+                         "vise.ini", "vise-bundle.json", "xinput1_4.dll" })
+            {
+                var target = name == "vise-luau.asi" ? "plugins/vise-luau.asi" : name;
+                var source = Checked(name);
+                var there = Under(exeDir, target);
+                if (File.Exists(there) && !SameContent(source, there))
+                {
+                    if (name == "vise.ini" || (name == "vise-bundle.json" && !ours)) continue;   // the player's settings
+                    if (!ours) throw new InvalidDataException($"{there} belongs to another mod or VISE version. Nothing was installed.");
+                }
+                plan.Add((source, target));
+            }
+        var lib = Path.Combine(package, "scripts", "lib");
+        foreach (var file in Directory.EnumerateFiles(lib, "lx_*").Where(f => Path.GetExtension(f) is ".luau" or ".wav"))
+            plan.Add((file, "LeonidaExchange/lib/" + Path.GetFileName(file)));
+        plan.Add((Path.Combine(package, "scripts", "leonida_exchange", "icon.png"), "scripts/leonida_exchange/icon.png"));
+        plan.Add((Path.Combine(package, "scripts", "leonida_exchange.luau"), "LeonidaExchange/leonida_exchange.luau"));
+
+        // One Vodka build takes VISE through an adapter; Install.ps1 names that build by its hash.
+        const string adapter = "mods/LeonidaViseVodka.dll";
+        var adapterThere = File.Exists(Under(exeDir, adapter));
+        if (adapterThere || (Path.GetFileName(exe).Equals("vodka.exe", StringComparison.OrdinalIgnoreCase)
+                && Regex.Match(File.ReadAllText(Path.Combine(package, "Install.ps1")), @"'vodka\.exe' -and \(Get-FileHash[^)]*\)\.Hash -eq '([0-9A-Fa-f]{64})'") is { Success: true } build
+                && Sha256(exe).Equals(build.Groups[1].Value, StringComparison.OrdinalIgnoreCase)))
+            plan.Add((Checked(adapter), adapter));
+
+        plan = plan.Where(p => !File.Exists(Under(exeDir, p.Target)) || !SameContent(p.Source, Under(exeDir, p.Target))).ToList();
+        var backup = Path.Combine(exeDir, "Leonida-backups", Guid.NewGuid().ToString("N"));
+        var saved = new List<(string Target, string? Copy)>();
+        try
+        {
+            foreach (var (source, relative) in plan)
+            {
+                var target = Under(exeDir, relative);
+                string? copy = null;
+                if (File.Exists(target))
+                {
+                    copy = Path.Combine(backup, relative);
+                    Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                    File.Copy(target, copy);
+                }
+                saved.Add((target, copy));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(source, target, overwrite: true);
+            }
+        }
+        catch
+        {
+            foreach (var (target, copy) in saved)
+                if (copy != null) File.Copy(copy, target, overwrite: true);
+                else File.Delete(target);
+            throw;
+        }
+        log($"Leonida Exchange: {plan.Count} file(s) copied into {exeDir}" + (newer ? $"; your VISE {installed} was kept." : "."));
+    }
+
+    private static string Sha256(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+    }
+
+    /// <summary>The version in a vise-bundle.json, or null without one.</summary>
+    private static Version? BundleVersion(string path)
+    {
+        if (!File.Exists(path)) return null;
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+        return json.RootElement.TryGetProperty("version", out var v) && Version.TryParse(v.GetString()?.TrimStart('v'), out var version) ? version : null;
     }
 }

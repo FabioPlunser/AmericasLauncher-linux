@@ -13,8 +13,8 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher;
 
 /// <summary>
-/// Auto Mod Installer (Mods page): SixM, multiplayer for Larp. The release zip holds sixm.dll and sixm_host.dll,
-/// which go into the runner's mods folder. Press F8 in the game to open the SixM menu. Host server opens the hosting guide.
+/// Auto Mod Installer (Mods page): FasterMP, multiplayer for Larp. The release zip holds sixm.dll and sixm_host.dll,
+/// which go into the runner's mods folder. Press F8 in the game to open the FasterMP menu. Host server opens the hosting guide.
 /// </summary>
 public partial class MainWindow
 {
@@ -88,7 +88,7 @@ public partial class MainWindow
     {
         SixmInstallMenu.IsOpen = false;
         if (_sixmBusy || ModBusy()) return;
-        var target = PickModRunner("Install SixM", (r, dir) => File.Exists(Path.Combine(dir, r.ExeName)),
+        var target = PickModRunner("Install FasterMP", (r, dir) => File.Exists(Path.Combine(dir, r.ExeName)),
             "No runner with its game exe was found. Install a runner first.");
         if (target is not { } picked) return;
 
@@ -115,7 +115,7 @@ public partial class MainWindow
     {
         SixmInstallMenu.IsOpen = false;
         if (_sixmBusy || ModBusy()) return;
-        var target = PickModRunner("Install SixM (Old)", (r, dir) => File.Exists(Path.Combine(dir, r.ExeName)),
+        var target = PickModRunner("Install FasterMP (Old)", (r, dir) => File.Exists(Path.Combine(dir, r.ExeName)),
             "No runner with its game exe was found. Install a runner first.");
         if (target is not { } picked) return;
 
@@ -129,7 +129,7 @@ public partial class MainWindow
                 .Where(r => FindAssetUrl(r, IsSixmZip) != null)
                 .ToList();
             if (releases.Count == 0) { SixmStatusText.Text = "No releases found."; return; }
-            if (PickRelease("Select SixM Version", releases, "SixmVer") is { } sel)
+            if (PickRelease("Select FasterMP Version", releases, "SixmVer") is { } sel)
                 await InstallSixmAsync(sel.Release, ModsDirFor(picked.Runner.Name)!);
         }
         catch (Exception ex)
@@ -182,11 +182,11 @@ public partial class MainWindow
     private void SixmDelete_Click(object sender, RoutedEventArgs e)
     {
         if (_sixmBusy) return;
-        var target = AskRunnerFromRows("Delete SixM", "Choose a runner", SixmInstalledRunners(),
-            "SixM is not installed for any runner.");
+        var target = AskRunnerFromRows("Delete FasterMP", "Choose a runner", SixmInstalledRunners(),
+            "FasterMP is not installed for any runner.");
         if (target is not { } picked) return;
 
-        if (LocBox.Show($"Delete SixM from {picked.Runner.Name}?", "Delete SixM",
+        if (LocBox.Show($"Delete FasterMP from {picked.Runner.Name}?", "Delete FasterMP",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         try

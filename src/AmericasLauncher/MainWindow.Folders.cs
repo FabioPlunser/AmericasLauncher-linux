@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using ;
+using System.Windows.Threading;
 #endif
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
@@ -57,7 +57,7 @@ public partial class MainWindow
         }
         setFolder(target, moved);
         _configService.Save(_config);
-        UpdateNvidiaState();
+        UpdateDarnerState();
         UpdateReVIctoryState();
         RefreshLocationBars();
     }
@@ -111,6 +111,7 @@ public partial class MainWindow
             ? "" : path;
         _configService.Save(_config);
         RefreshVodkaSavePage();
+        RefreshLmbSavePage();
         RefreshModsPage();
         UpdateAutoSaveButtons();
         RefreshLocationBars();
@@ -132,8 +133,13 @@ public partial class MainWindow
         List<string> parts;
         try
         {
-            root = Clean(RunnerService.VodkaRootDirectory);
-            var chosen = PickFolder("Choose the new folder for Vodka's cache, saves and mods", root);
+            root = Clean(RunnerService.VodkaReleaseDir);
+            if (!Directory.Exists(root))
+            {
+                LocBox.Show("Vodka is not installed in " + root + ".", "Folders", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var chosen = PickFolder("Choose the new folder for the Vodka runner", root);
             if (chosen == null || !CanChangeVodkaFolder()) return;
             picked = Clean(chosen);
             if (string.Equals(picked, root, StringComparison.OrdinalIgnoreCase)) return;
@@ -142,7 +148,13 @@ public partial class MainWindow
                 LocBox.Show("Pick a place outside the Vodka folder.", "Folders", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            parts = VodkaFolderParts.Where(name => Directory.Exists(Path.Combine(root, name))).ToList();
+            // The whole runner folder: its exe, dll files, release state, saves, cache and mods
+            parts = Directory.EnumerateFileSystemEntries(root).Select(Path.GetFileName).Where(n => n != null).Select(n => n!).ToList();
+            if (Directory.Exists(picked) && Directory.EnumerateFileSystemEntries(picked).Any())
+            {
+                LocBox.Show("Pick an empty folder for the Vodka runner.", "Folders", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             // Nothing moves into a folder that already has files: a cache or saves of another install stay untouched.
             var taken = parts.FirstOrDefault(name =>
             {
@@ -182,13 +194,20 @@ public partial class MainWindow
         var inNewPlace = new List<string>();  // parts whose copy in the new place is complete
         var keepThere = new HashSet<string>();   // of those, the ones whose old folder is still partly there
 
+        SharedSaves.PrivateMutation? mutation = null;
         async Task MoveAllAsync()
         {
             await Task.Yield();   // the window is on screen before the work starts
             string? current = null;
             try
             {
-                var sizes = await Task.Run(() => parts.ToDictionary(name => name, name => FolderTransfer.Measure(Path.Combine(root, name))));
+                if (parts.Contains("data"))
+                {
+                    mutation = _sharedSaves.BeginPrivateMutation();
+                    mutation.VerifyTarget(Path.Combine(root, "data"));
+                    mutation.VerifyTarget(Path.Combine(picked, "data"));
+                }
+                var sizes = await Task.Run(() => parts.ToDictionary(name => name, name => EntrySize(Path.Combine(root, name))));
                 var total = sizes.Values.Sum();
                 long before = 0;
                 Directory.CreateDirectory(picked);
@@ -199,7 +218,7 @@ public partial class MainWindow
                     var to = Path.Combine(picked, name);
                     var offset = before;
                     var partProgress = new Progress<(long Done, long Total)>(p => progress.Report((offset + p.Done, total)));
-                    try { await Task.Run(() => FolderTransfer.Move(from, to, partProgress, sizes[name], allowEmpty: true)); }
+                    try { await MoveEntryAsync(from, to, partProgress, sizes[name]); }
                     catch (FolderTransfer.LeftoverException ex)
                     {
                         leftovers.Add(ex.Message);
@@ -223,7 +242,7 @@ public partial class MainWindow
                     {
                         var from = Path.Combine(picked, name);
                         var to = Path.Combine(root, name);
-                        await Task.Run(() => FolderTransfer.Move(from, to, new Progress<(long Done, long Total)>(), 0));
+                        await MoveEntryAsync(from, to, new Progress<(long Done, long Total)>(), 0);
                     }
                     catch (Exception) { stuck.Add(Path.Combine(picked, name)); }
                 }
@@ -247,9 +266,11 @@ public partial class MainWindow
             }, TaskScheduler.FromCurrentSynchronizationContext());
             win.ShowDialog();
             await work;
+            if (error == null) SetVodkaRunnerFolder(root, picked);
         }
         finally
         {
+            mutation?.Dispose();
             _vodkaMoving = false;
         }
 
@@ -259,11 +280,62 @@ public partial class MainWindow
             RefreshLocationBars();
             return;
         }
-        SetVodkaFolder(picked);
         if (leftovers.Count > 0)
             LocBox.Show("Vodka now uses " + picked + ". " + string.Join(" ", leftovers), "Folders", MessageBoxButton.OK, MessageBoxImage.Warning);
         else
-            LocBox.Show("The Vodka folder was moved to: " + picked, "Folders", MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("The Vodka runner was moved to: " + picked, "Folders", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private static long EntrySize(string path) => File.Exists(path) ? new FileInfo(path).Length : FolderTransfer.Measure(path);
+
+    /// <summary>A file moves as a file; a folder moves with its contents (FolderTransfer).</summary>
+    private static async Task MoveEntryAsync(string from, string to, IProgress<(long Done, long Total)> progress, long size)
+    {
+        if (File.Exists(from))
+        {
+            await Task.Run(() => File.Move(from, to));
+            progress.Report((size, size));
+            return;
+        }
+        await Task.Run(() => FolderTransfer.Move(from, to, progress, size, allowEmpty: true));
+    }
+
+    /// <summary>
+    /// Makes the moved folder the Vodka runner folder: the exe, saves, cache and mods follow it, and the launch-option
+    /// paths that pointed into the old folder (LARP_DLSS_DIR and the others) point into the new one.
+    /// </summary>
+    private void SetVodkaRunnerFolder(string oldRoot, string newRoot)
+    {
+        RunnerService.VodkaInstallDir = newRoot;
+        _config.VodkaInstallDir = newRoot;
+        _configService.Save(_config);
+        RepointVodkaPaths(oldRoot, newRoot);
+        RefreshVodkaSavePage();
+        RefreshLmbSavePage();
+        RefreshModsPage();
+        UpdateAutoSaveButtons();
+        RefreshLocationBars();
+    }
+
+    /// <summary>Points every Vodka launch-option value that was inside the old runner folder into the new one.</summary>
+    private void RepointVodkaPaths(string oldRoot, string newRoot)
+    {
+        var options = _launchStore.Get("vodka");
+        if (options == null || options.Env.Count == 0) return;
+        var env = new Dictionary<string, string>(options.Env, StringComparer.OrdinalIgnoreCase);
+        var changed = false;
+        foreach (var key in env.Keys.ToList())
+        {
+            var value = env[key];
+            if (value.Equals(oldRoot, StringComparison.OrdinalIgnoreCase) || value.StartsWith(oldRoot + "\\", StringComparison.OrdinalIgnoreCase))
+            {
+                env[key] = newRoot + value[oldRoot.Length..];
+                changed = true;
+            }
+        }
+        if (!changed) return;
+        _launchStore.Set("vodka", new RunnerLaunchOptions { Env = env, ExtraArgs = options.ExtraArgs });
+        _launchStore.Save();
     }
 
     /// <summary>Moves everything in FoxHound's folder (its exe and files) to a folder the user picks.</summary>

@@ -50,8 +50,15 @@ internal static class CnfIni
         var choices = annotation[marker.Length..].Split(". ", 2)[0].TrimEnd('.').Split(", ", StringSplitOptions.TrimEntries);
         if (choices.Length == 0 || !choices[0].StartsWith("default", StringComparison.Ordinal)) return null;
         var values = new List<(string Value, string Text)> { ("default", choices[0]) };
+        var freeForm = false;
         foreach (var choice in choices.Skip(1))
         {
+            // A described value ("a folder's path", "any number") is not a token to write: the user types it.
+            if (Regex.IsMatch(choice, @"^(a|an|any) [a-z]", RegexOptions.IgnoreCase))
+            {
+                freeForm = true;
+                continue;
+            }
             var range = Regex.Match(choice, @"^(-?\d+) to (-?\d+)$");
             if (range.Success)
             {
@@ -66,7 +73,7 @@ internal static class CnfIni
             else if (choice.Length > 0) values.Add((choice, choice));
         }
         var label = comments[0].Split(". ", 2)[0].TrimEnd('.');
-        return new CnfSetting(key, label, string.Join(" ", comments), values.ToArray());
+        return new CnfSetting(key, label, string.Join(" ", comments), values.ToArray(), freeForm);
     }
 
     // Re-read before editing. Keep comments, other sections, BOM, newlines, and the runner's last-key-wins rule.

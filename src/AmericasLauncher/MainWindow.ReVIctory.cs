@@ -29,9 +29,8 @@ public partial class MainWindow
     private CancellationTokenSource? _reviCts;
     private string? _reviNote;
     private Action<string>? _reviSend;
-    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _reviLogQueue = new();
 
-    private void ReVIctoryLog(string msg) => _reviLogQueue.Enqueue(msg);
+    private void ReVIctoryLog(string msg) => _runnerLogs.Get("revictory").Write(msg);
 
     private string ReVIctoryExe => string.IsNullOrWhiteSpace(_config.ReVIctoryFolder) ? "" : Path.Combine(_config.ReVIctoryFolder, ReVIctoryExeName);
 
@@ -176,7 +175,7 @@ public partial class MainWindow
             if (releaseTag == null || downloadUrl == null) (tag, url) = await GetLatestReVIctoryAsync();
             else (tag, url) = (releaseTag, downloadUrl);
 
-            await RunnerExecutable.InstallAsync(NvidiaHttp, url, target,
+            await RunnerExecutable.InstallAsync(DownloadHttp, url, target,
                 () => folder == _config.GameFolder && previous == (_config.ReVIctoryFolder, _config.ReVIctoryTag, _config.LauncherInstalledReVIctoryExe)
                     && !_reviRunning && IsRunnerDestination(target),
                 () =>
@@ -188,7 +187,7 @@ public partial class MainWindow
                         (_config.ReVIctoryFolder, _config.ReVIctoryTag, _config.LauncherInstalledReVIctoryExe) = previous;
                         throw;
                     }
-                }, verify: file => DownloadCheck.EnsureAsync(NvidiaHttp, url, file));
+                }, verify: file => DownloadCheck.EnsureAsync(DownloadHttp, url, file));
             _reviNote = null;
         }
         catch (Exception ex)
@@ -211,6 +210,7 @@ public partial class MainWindow
         try
         {
             var (tag, _) = await GetLatestReVIctoryAsync();
+            UpdatePageRelease(_reVIctoryItem, tag);
             _reviNote = string.IsNullOrEmpty(_config.ReVIctoryTag) ? $"Latest release: {tag}. Click Install to download it."
                 : string.Equals(tag, _config.ReVIctoryTag, StringComparison.OrdinalIgnoreCase) ? $"Up to date (release {tag})."
                 : $"A new release is available ({_config.ReVIctoryTag} -> {tag}). Click Install to update.";
@@ -394,24 +394,5 @@ public partial class MainWindow
         }
         catch (Exception ex) { LocBox.Show("Could not delete everything about ReVIctory: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error); }
         UpdateReVIctoryState();
-    }
-
-    private void ReVIctoryInputBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        e.Handled = true;
-        SendReVIctoryInput();
-    }
-
-    private void ReVIctorySend_Click(object sender, RoutedEventArgs e) => SendReVIctoryInput();
-
-    /// <summary>The input line works at any time; it reaches victory.exe only while it is running.</summary>
-    private void SendReVIctoryInput()
-    {
-        var text = ReVIctoryInputBox.Text;
-        ReVIctoryInputBox.Clear();
-        ReVIctoryLog($"> {text}");
-        if (_reviSend != null) _reviSend(text);
-        else ReVIctoryLog("(victory.exe is not running, so nothing received this.)");
     }
 }

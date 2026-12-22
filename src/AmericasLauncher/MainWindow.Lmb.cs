@@ -40,10 +40,9 @@ public partial class MainWindow
         {
             var installed = LmbService.IsInstalled;
             var installedVersion = LmbService.InstalledVersion();
-            var update = installed && installedVersion != null && LmbService.LatestVersion != null && LmbService.LatestVersion != installedVersion;
-            if (installed) CnfCardLmbTint.SetResourceReference(Border.BackgroundProperty, update ? "Status.Warning" : "Status.Success");
-            else CnfCardLmbTint.Background = Brushes.Transparent;
-            DimPortrait(CnfCardLmbTint, installed);
+            var latest = LmbService.LatestVersion;
+            var hasUpdate = installedVersion != null && latest != null && latest != installedVersion;
+            SetCnfBadge(CnfCardLmbTint, CnfCardLmbIcon, installed, hasUpdate);
         }
         if (CnfCardLmb != null) CnfCardLmb.Tag = _lmbPanel != null ? "Selected" : null;
         if (!_lmbLatestRequested && LmbService.LatestVersion == null)
@@ -73,133 +72,55 @@ public partial class MainWindow
         if (_lmbPanel == null) return true;
         if (_lmbPanel.IsBusy) { LmbBusyNotice(); return false; }
         _lmbPanel = null;
-        if (CnfLmbHost != null) { CnfLmbHost.Content = null; CnfLmbHost.Visibility = Visibility.Collapsed; }
-        if (CnfDetailScroll != null) CnfDetailScroll.Visibility = Visibility.Visible;
+        CnfLmbHost.Content = null;
+        UpdateRunnerView();
         RefreshLmbCard();
         return true;
     }
 
     private void ShowLmbPanel()
     {
-        if (CnfLmbHost == null || CnfDetailScroll == null) return;
-        var panel = new LmbPanel(_keyArtCover, () => _config.GameFolder, ApiHttp, LmbPickVersion);
+        if (CnfLmbHost == null) return;
+        var log = _runnerLogs.Get("lmb");
+        var panel = new LmbPanel(_keyArtCover, () => _config.GameFolder, ApiHttp, LmbPickVersion, log);
         panel.StateChanged += RefreshLmbCard;
-        panel.GameSettingsRequested += ShowLmbGameSettings;
         panel.RuntimeRequested += ShowLmbRuntimeDialog;
-        panel.ExportRequested += () => ExportLog_Click(new Button { Tag = panel.Output }, new RoutedEventArgs());
+        panel.ShortcutRequested += LmbShortcut_Requested;
         _lmbPanel = panel;
-        CnfDetailScroll.Visibility = Visibility.Collapsed;
         CnfLmbHost.Content = panel;
-        CnfLmbHost.Visibility = Visibility.Visible;
+        UpdateRunnerView();
         RefreshLmbCard();
     }
 
     /// <summary>The version list: only vX.X.X is shown for each release.</summary>
-    private LmbService.Release? LmbPickVersion(List<LmbService.Release> releases)
+    private LmbService.Package? LmbPickVersion(List<LmbService.Release> releases)
     {
-        var win = NewDialog("Select version", 300, 380);
+        // Full installs first, then the drop-in updates, each newest first.
+        var entries = new List<(string Label, LmbService.Package Pick)>();
+        foreach (var r in releases) entries.Add(("v" + r.Version + "  (full install)", LmbService.Package.Full(r)));
+        foreach (var r in releases)
+            foreach (var d in r.Dropins) entries.Add(("v" + d.Version + "  (update from v" + d.From + ")", LmbService.Package.Of(d)));
+        var win = NewDialog("Select version", 340, 380);
         win.SizeToContent = SizeToContent.Height;
         win.ResizeMode = ResizeMode.NoResize;
         var list = new ListBox { Height = 220, Margin = new Thickness(0, 0, 0, 4) };
-        foreach (var r in releases) list.Items.Add("v" + r.Version);
+        foreach (var e in entries) list.Items.Add(e.Label);
         list.SelectedIndex = 0;
         var ok = new Button { Content = "Install", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
         ok.Click += (_, _) => win.DialogResult = true;
         list.DoubleTapped += (_, _) => win.DialogResult = true;
         win.Content = DialogLayout(new UIElement[] { Txt("Choose a release to install.", 13, "Text.BodyMuted"), list }, ok, cancel);
-        return win.ShowDialog() == true && list.SelectedIndex >= 0 ? releases[list.SelectedIndex] : null;
+        return win.ShowDialog() == true && list.SelectedIndex >= 0 ? entries[list.SelectedIndex].Pick : null;
     }
 
-    /// <summary>The game's settings.ini: one row per key, with its own values and the description from the file.</summary>
-    private void ShowLmbGameSettings()
-    {
-        var path = LmbSettingsFile.Path;
-        if (!File.Exists(path))
-        {
-            LocBox.Show("The game's settings file is not there yet. Run Configure and start the game once.",
-                "Game settings", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        List<LmbSetting> settings;
-        try { settings = LmbSettingsFile.Read(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            LocBox.Show("The settings file could not be read: " + ex.Message, "Game settings", MessageBoxButton.OK, MessageBoxImage.Error);
-            return;
-        }
-
-        var win = NewDialog("Game settings", 680, 620);
-        win.ResizeMode = ResizeMode.CanResize;
-        var rows = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-        var editors = new List<(LmbSetting Setting, Func<string> Read)>();
-        var section = (string?)null;
-        foreach (var s in settings)
-        {
-            if (s.Section != section)
-            {
-                section = s.Section;
-                rows.Children.Add(Txt(section, 14, "Text.Heading"));
-            }
-            var grid = new Grid { Margin = new Thickness(0, 6, 0, 10) };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
-            text.Children.Add(Txt(s.Key, 13, "Text.Heading"));
-            if (!string.IsNullOrWhiteSpace(s.Description))
-            {
-                var d = Txt(s.Description, 11.5, "Text.BodyMuted");
-                d.TextWrapping = TextWrapping.Wrap;
-                text.Children.Add(d);
-            }
-            grid.Children.Add(text);
-
-            Func<string> read;
-            if (s.Values.Length > 0)
-            {
-                var items = s.Values.ToList();
-                if (!items.Contains(s.Value)) items.Insert(0, s.Value);
-                var combo = new ComboBox { ItemsSource = items, SelectedItem = s.Value, VerticalAlignment = VerticalAlignment.Center };
-                read = () => combo.SelectedItem as string ?? s.Value;
-                Grid.SetColumn(combo, 1);
-                grid.Children.Add(combo);
-            }
-            else
-            {
-                var box = new TextBox { Text = s.Value, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 4, 6, 4) };
-                read = () => box.Text.Trim();
-                Grid.SetColumn(box, 1);
-                grid.Children.Add(box);
-            }
-            rows.Children.Add(grid);
-            editors.Add((s, read));
-        }
-
-        var status = Txt("", 12, "Text.BodyMuted");
-        var save = new Button { Content = "Save", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
-        var close = new Button { Content = "Close", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
-        save.Click += (_, _) =>
-        {
-            var changes = editors.Select(e => (e.Setting, e.Read())).Where(c => c.Item2 != c.Setting.Value).ToList();
-            try
-            {
-                LmbSettingsFile.Write(path, changes);
-                status.Text = changes.Count == 0 ? "Nothing changed." : $"Saved {changes.Count} setting(s). They apply the next time the game starts.";
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                status.Text = "Could not save: " + ex.Message;
-            }
-        };
-        var scroll = new ScrollViewer { Content = rows, Height = 480, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        win.Content = DialogLayout(new UIElement[] { scroll, status }, save, close);
-        win.ShowDialog();
-    }
 
     /// <summary>
     /// The runtime files for LMB, like Vodka's dialog: one row per file with Install or Reinstall, and "Download all" on top.
     /// The files come from LMB's own get-runtimes.ps1 and go into its bin folder, next to larp.exe.
     /// </summary>
+    private const string MfgKey = "MFG";
+
     private void ShowLmbRuntimeDialog()
     {
         if (!LmbService.IsInstalled || !Directory.Exists(LmbService.BinDir))
@@ -208,16 +129,75 @@ public partial class MainWindow
             return;
         }
         var script = Path.Combine(AppContext.BaseDirectory, "assets", "lmb", "get-runtimes.ps1");
-        var win = NewDialog("Runtime - Larp More Better", 580, 600);
+        var win = NewDialog("Runtime - Larp More Better", 640, 640);
         var rows = new StackPanel();
         var status = Txt("", 12, "Text.BodyMuted");
         var busy = false;
         var downloadAll = new Button
         {
             Content = "Download all", Style = (Style)FindResource("PatriotBlueButton"),
-            Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 0, 12), HorizontalAlignment = HorizontalAlignment.Left
+            Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 8)
         };
         var close = new Button { Content = "Close", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
+
+        var heap = new Button
+        {
+            Content = "NVIDIA shader heap", Style = (Style)FindResource("SecondaryButton"),
+            Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 8),
+            ToolTip = "Sets the NVIDIA shader heap to 2048 MB. Windows asks for administrator permission."
+        };
+        var ultimate = new CheckBox
+        {
+            Content = "DLC: Ultimate Edition", IsChecked = LmbToml.Read(LmbToml.UltimateEdition),
+            Foreground = Themed("Text.Body"), Margin = new Thickness(0, 0, 14, 8), VerticalAlignment = VerticalAlignment.Center
+        };
+        var vice = new CheckBox
+        {
+            Content = "DLC: Vice City", IsChecked = LmbToml.Read(LmbToml.ViceCityPack),
+            Foreground = Themed("Text.Body"), Margin = new Thickness(0, 0, 14, 8), VerticalAlignment = VerticalAlignment.Center
+        };
+
+        async System.Threading.Tasks.Task HeapAsync()
+        {
+            busy = true;
+            Refresh();
+            status.Text = "Reading the NVIDIA shader heap...";
+            try
+            {
+                var current = await NvHeapService.ReadAsync(LmbService.Root, LmbService.BinDir);
+                if (current == null)
+                {
+                    status.Text = "The NVIDIA shader heap cannot be read here. It needs an NVIDIA GPU and the game files.";
+                    return;
+                }
+                if (current >= NvHeapService.TargetMb)
+                {
+                    status.Text = $"The NVIDIA shader heap is already {current} MB.";
+                    return;
+                }
+                if (LocBox.Show($"Set the NVIDIA shader heap to {NvHeapService.TargetMb} MB now? Windows will ask for administrator permission.",
+                        "NVIDIA shader heap", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                {
+                    status.Text = "";
+                    return;
+                }
+                status.Text = "Waiting for administrator permission...";
+                var accepted = await NvHeapService.SetAsync(LmbService.Root, LmbService.BinDir);
+                var after = await NvHeapService.ReadAsync(LmbService.Root, LmbService.BinDir);
+                status.Text = accepted && after >= NvHeapService.TargetMb
+                    ? $"The NVIDIA shader heap is set to {after} MB."
+                    : "The shader heap was not set. Accept the administrator prompt and try again.";
+            }
+            catch (Exception ex)
+            {
+                status.Text = ex.Message;
+            }
+            finally
+            {
+                busy = false;
+                Refresh();
+            }
+        }
 
         async System.Threading.Tasks.Task RunAsync(string[] keys)
         {
@@ -226,13 +206,13 @@ public partial class MainWindow
             status.Text = "Downloading...";
             try
             {
-                // -Command gives the script a real array for -Components (-File would pass one string)
-                string Q(string v) => "'" + v.Replace("'", "''") + "'";
-                var components = string.Join(",", keys.Select(Q));
-                var command = $"& {Q(script)} -Destination {Q(LmbService.BinDir)} -Components {components}";
-                var code = await ProcessRunner.RunAsync("powershell.exe",
-                    $"-NoProfile -ExecutionPolicy Bypass -Command \"{command}\"",
-                    LmbService.Root, line => win.Dispatcher.BeginInvoke(new Action(() => status.Text = line)));
+                // The MFG-Unlocker's DLL is LMB's own: it goes into the mods folder (see InstallMfgToModsAsync).
+                var scriptKeys = keys.Where(k => k != MfgKey).ToArray();
+                var code = 0;
+                if (scriptKeys.Length > 0)
+                    code = await ScriptAsync(scriptKeys, LmbService.BinDir);
+                if (code == 0 && keys.Contains(MfgKey))
+                    code = await InstallMfgToModsAsync();
                 status.Text = code == 0 ? $"Done. The runtime files are in {LmbService.BinDir}." : $"Did not finish (exit code {code}). Check the log.";
             }
             catch (Exception ex)
@@ -246,14 +226,47 @@ public partial class MainWindow
             }
         }
 
+        async System.Threading.Tasks.Task<int> ScriptAsync(string[] components, string destination)
+        {
+            void Show(string line)
+            {
+                _runnerLogs.Get("lmb").Write(line);
+                Dispatcher.BeginInvoke(new Action(() => status.Text = line));
+            }
+            return await RuntimeScript.RunAsync(script, LmbService.Root, destination, components, Show, CancellationToken.None) ? 0 : 1;
+        }
+
+        // The MFG-Unlocker is fetched by the same script into a staging folder, and only its DLL is kept, in mods.
+        async System.Threading.Tasks.Task<int> InstallMfgToModsAsync()
+        {
+            var stage = Path.Combine(Path.GetTempPath(), "lmb-mfg-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(stage);
+                var code = await ScriptAsync(new[] { MfgKey }, stage);
+                if (code != 0) return code;
+                var dll = Path.Combine(stage, "mfg", "MFGUnlocker.dll");
+                if (!File.Exists(dll)) return 1;
+                Directory.CreateDirectory(Path.GetDirectoryName(LmbService.MfgPath)!);
+                File.Copy(dll, LmbService.MfgPath, true);
+                return 0;
+            }
+            finally
+            {
+                try { Directory.Delete(stage, true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+
         void Refresh()
         {
             downloadAll.IsEnabled = !busy;
+            heap.IsEnabled = !busy;
             rows.Children.Clear();
             foreach (var runtime in VodkaRuntimes)
             {
                 if (runtime.Key == DlssNeuralRendering.Key) continue;
-                var installed = File.Exists(Path.Combine(LmbService.BinDir, MarkerOf(runtime)));
+                var installed = runtime.Key == MfgKey ? File.Exists(LmbService.MfgPath) : RuntimeInstalled(LmbService.BinDir, runtime);
                 var grid = new Grid { Margin = new Thickness(0, 0, 0, 8) };
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -281,14 +294,84 @@ public partial class MainWindow
         }
 
         downloadAll.Click += async (_, _) => await RunAsync(VodkaRuntimes.Select(r => r.Key).Where(k => k != DlssNeuralRendering.Key).ToArray());
-        Refresh();
-        win.Content = DialogLayout(new UIElement[]
+        heap.Click += async (_, _) => await HeapAsync();
+        ultimate.Click += (_, _) =>
         {
-            Txt("Download the runtime files for Larp More Better. \"Download all\" puts every file in its bin folder, next to larp.exe.", 13, "Text.Heading"),
-            downloadAll,
-            new ScrollViewer { Content = rows, Height = 310, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            status
-        }, close);
+            LmbToml.WriteAddon(LmbToml.UltimateEdition, ultimate.IsChecked == true);
+            status.Text = "Restart the game for the DLC change to take effect.";
+        };
+        vice.Click += (_, _) =>
+        {
+            LmbToml.WriteAddon(LmbToml.ViceCityPack, vice.IsChecked == true);
+            status.Text = "Restart the game for the DLC change to take effect.";
+        };
+        Refresh();
+        var note = Txt("Game settings change with F10 in the game.", 13, "Accent.Gold");
+        note.FontWeight = FontWeights.SemiBold;
+        note.Margin = new Thickness(0, 0, 0, 8);
+        var intro = Txt("Download the runtime files for Larp More Better. \"Download all\" puts every file in its bin folder, next to larp.exe.", 13, "Text.Heading");
+        intro.Margin = new Thickness(0, 0, 0, 12);
+        var tools = new WrapPanel();
+        tools.Children.Add(downloadAll);
+        if (!OperatingSystem.IsLinux()) tools.Children.Add(heap);   // a Windows driver profile
+        tools.Children.Add(ultimate);
+        tools.Children.Add(vice);
+        var top = new StackPanel();
+        top.Children.Add(note);
+        top.Children.Add(intro);
+        top.Children.Add(tools);
+        var list = new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var body = new Grid();
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(top, 0);
+        Grid.SetRow(list, 1);
+        Grid.SetRow(status, 2);
+        body.Children.Add(top);
+        body.Children.Add(list);
+        body.Children.Add(status);
+        win.Content = DialogLayout(body, close);
         win.ShowDialog();
+    }
+
+    /// <summary>The panel's Shortcut: a Desktop / Start menu shortcut that starts LMB for the console the panel shows.</summary>
+    private void LmbShortcut_Requested(string selection)
+    {
+        var console = selection switch { "X" => "x", "PS5P" => "ps5p", "LOW8" => "low8", "HEPC" => "hepc", _ => "s" };
+        CreatePlayShortcut("lmb", "Larp More Better - " + LmbPanel.LabelFor(selection), console, closeApplies: true, closeOnStartApplies: false);   // the script waits for the game: no "running" moment
+    }
+
+    /// <summary>--play lmb starts larp-launcher.exe with the requested preset or the last selection on the LMB card.</summary>
+    private async Task PlayLmbFromCommandLineAsync()
+    {
+        var selection = _argConsole switch { "x" => "X", "s" => "S", "ps5p" => "PS5P", "low8" => "LOW8", "hepc" => "HEPC", _ => LmbPanel.LmbSelection() };
+        if (!LmbService.IsInstalled)
+        {
+            CommandLineProblem("Larp More Better is not installed. Install it on the Larp Based page first.");
+            return;
+        }
+        _argGameStarted = true;
+        var lmbLog = _runnerLogs.WriterFor("lmb");
+        lmbLog($"Launching {LmbPanel.LabelFor(selection)}...");
+        var code = await LmbService.PlayAsync(LmbPanel.ProfileFor(selection), lmbLog, "The game has closed.");
+        lmbLog(code == 0 ? "Launch finished." : $"Launch ended with exit code {code}.");
+        CommandLineGameEnded();
+    }
+
+    /// <summary>Quick Play's Play for Larp More Better: starts it with the console its panel shows.</summary>
+    private async Task PlayQuickLmbAsync()
+    {
+        if (!LmbService.IsInstalled)
+        {
+            LocBox.Show("Install Larp More Better first, on the Larp Based page.", "Quick Play", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (_lmbPanel?.IsBusy == true) { LmbBusyNotice(); return; }
+        var selection = LmbPanel.LmbSelection();
+        var lmbLog = _runnerLogs.WriterFor("lmb");
+        lmbLog($"Launching {LmbPanel.LabelFor(selection)}...");
+        var code = await LmbService.PlayAsync(LmbPanel.ProfileFor(selection), lmbLog, "The game has closed.");
+        lmbLog(code == 0 ? "Launch finished." : $"Launch ended with exit code {code}.");
     }
 }

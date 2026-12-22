@@ -25,7 +25,7 @@ public partial class MainWindow
         _profiles.Where(p => !string.IsNullOrWhiteSpace(p.GitUrl)).ToDictionary(p => p.Id, p => p.GitUrl);
 
     private bool InstallsBusy =>
-        _switchingSaves || _launchCts != null || Progress.IsIndeterminate || _cnfRunning || _nvidiaRunning || _nvidiaBusy
+        _switchingSaves || _launchCts != null || Progress.IsIndeterminate || _cnfRunning || _darnerRunning || _darnerBusy
         || _reviRunning || _reviBusy || _mxRunning || _foxBusy || _vodkaMoving;
 
     private bool CanChangeInstall()
@@ -69,11 +69,11 @@ public partial class MainWindow
 
     private void RefreshLocationBars()
     {
-        if (LaunchLocationBar == null || CnfLocationBar == null || NvidiaLocationBar == null) return;
+        if (LaunchLocationBar == null || CnfLocationBar == null || DarnerLocationBar == null) return;
         FillLocationBar(LaunchLocationBar, Selected is { } p && p.Id != RunnerProfile.AddCustomItemId ? SpotOf(p) : null);
         _cnfBarShown = null;
         RefreshCnfLocationBar();
-        FillLocationBar(NvidiaLocationBar, DarnerSpot());
+        FillLocationBar(DarnerLocationBar, DarnerSpot());
     }
 
     private (string, string, SpotState, int)? _cnfBarShown;
@@ -92,7 +92,7 @@ public partial class MainWindow
 
     private Spot SpotOf(RunnerProfile p)
     {
-        if (IsNvidiaProfile(p)) return DarnerSpot();
+        if (IsDarnerProfile(p)) return DarnerSpot();
         if (IsFoxHound(p))
             return FolderSpot("foxhound", "FoxHound", FoxHoundRoot, FoxHoundInstalled,
                 () => Pick("foxhound", "FoxHound", FoxHoundRoot), MoveFoxHoundFolder);
@@ -125,7 +125,7 @@ public partial class MainWindow
         // Runners built from source. The player's own copy is only run: never built, updated or deleted.
         var link = RunnerService.LinkedExe(p);
         var spot = new Spot(p.Id, p.Name,
-            link != null ? InstallFinder.RootOf(link) : RunnerService.SourceDir(p),
+            link != null ? InstallFinder.RootOf(link) : p.Id == "vodka" ? RunnerService.VodkaReleaseDir : RunnerService.SourceDir(p),
             link != null ? File.Exists(link) ? SpotState.Linked : SpotState.LinkBroken
                 : _runners.IsInstalled(p) ? SpotState.Installed
                 // Downloaded but not built is not installed, and must not be called that.
@@ -143,14 +143,14 @@ public partial class MainWindow
 
     private Spot DarnerSpot()
     {
-        var spot = FolderSpot("nvidia", "Darner", _config.NvidiaFolder, NvidiaInstalled,
-            () => Pick("nvidia", "Darner", _config.NvidiaFolder),
-            () => MoveRunnerExe(_config.NvidiaFolder, "darner.exe", (folder, moved) =>
+        var spot = FolderSpot("darner", "Darner", _config.DarnerFolder, DarnerInstalled,
+            () => Pick("darner", "Darner", _config.DarnerFolder),
+            () => MoveRunnerExe(_config.DarnerFolder, "darner.exe", (folder, moved) =>
             {
-                var owned = moved && OwnsRunnerExecutable(NvidiaExe, _config.LauncherInstalledDarnerExe);
-                var playerCopy = IsPlayerRunnerPath(_config.NvidiaFolder);
-                _config.NvidiaFolder = folder;
-                _config.LauncherInstalledDarnerExe = owned ? NvidiaExe : "";
+                var owned = moved && OwnsRunnerExecutable(DarnerExe, _config.LauncherInstalledDarnerExe);
+                var playerCopy = IsPlayerRunnerPath(_config.DarnerFolder);
+                _config.DarnerFolder = folder;
+                _config.LauncherInstalledDarnerExe = owned ? DarnerExe : "";
                 if (moved && playerCopy) RememberPlayerRunnerFolder(folder);
             }));
         var home = VictoryHome();
@@ -187,7 +187,7 @@ public partial class MainWindow
         {
             ("Open saves and mods folder", () => Reveal(RunnerService.VodkaRootDirectory)),
             ("Use another saves folder…", AddVodkaFolder),
-            ("Move saves, cache and mods…", MoveVodkaFolder),
+            ("Move runner folder…", MoveVodkaFolder),
         };
         if (!string.IsNullOrWhiteSpace(RunnerService.VodkaRoot)) more.Add(("Reset saves folder", ResetVodkaFolder));
         return more;
@@ -318,10 +318,30 @@ public partial class MainWindow
         var found = InstallFinder.Find(runnerId, folder, RunnerRepositories());
         if (found != null) _ = Adopt(found);
         // Darner and ReVIctory download their exe into the chosen folder: an empty folder is a valid choice there.
-        else if (runnerId is "nvidia" or "revictory" or "foxhound") _ = Adopt(new FoundInstall(runnerId, folder, ""));
+        else if (runnerId is "darner" or "revictory" or "foxhound") _ = Adopt(new FoundInstall(runnerId, folder, ""));
+        else if (InstallFinder.IsCustom(runnerId) && InstallFinder.Programs(folder) is { Count: > 0 } programs)
+        {
+            if (ChooseProgram(name, programs) is { } exe) _ = Adopt(new FoundInstall(runnerId, InstallFinder.RootOf(exe), exe));
+        }
         else
             LocBox.Show(string.Format(Localizer.T("{0} is not in that folder. Pick the folder that holds its .exe."), name),
                 name, MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    /// <summary>
+    /// A custom runner's .exe can have a name the launcher does not expect: the player confirms the only one, or picks
+    /// one of several. Null when cancelled.
+    /// </summary>
+    private string? ChooseProgram(string name, IReadOnlyList<string> programs)
+    {
+        if (programs is [var only])
+            return LocBox.Show(string.Format(Localizer.T("Use this folder for {0}?"), name) + "\n\n" + only, name,
+                MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes ? only : null;
+        var dialog = new OpenFileDialog
+        {
+            Title = name, Filter = "*.exe|*.exe", InitialDirectory = Path.GetDirectoryName(programs[0])
+        };
+        return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
     /// <summary>Makes the launcher run the install. Nothing on disk is changed (CNF-Larp asks before a rename).</summary>
@@ -348,12 +368,12 @@ public partial class MainWindow
                 ShowCnfRunner(runner);
                 if (CnfActive != runner || !await AdoptCnfFolder(found.Folder)) return false;
                 break;
-            case "nvidia":
+            case "darner":
                 RememberPlayerRunnerFolder(found.Folder);
                 _config.LauncherInstalledDarnerExe = "";
-                _config.NvidiaFolder = found.Folder;
+                _config.DarnerFolder = found.Folder;
                 _configService.Save(_config);
-                UpdateNvidiaState();
+                UpdateDarnerState();
                 break;
             case "foxhound":
                 RememberPlayerRunnerFolder(found.Folder);
@@ -485,7 +505,7 @@ public partial class MainWindow
         InstallFinder.CnfAmd => CnfDisplayName(CnfRunner.Amd),
         InstallFinder.CnfOwn => Localizer.T("Larp build (not recognised)"),
         InstallFinder.VictoryOwn => Localizer.T("VIctory build (not recognised)"),
-        "nvidia" => "Darner",
+        "darner" => "Darner",
         "foxhound" => "FoxHound",
         "revictory" => "ReVIctory",
         "minixs" => "MiniXS",
@@ -504,7 +524,7 @@ public partial class MainWindow
             InstallFinder.CnfOriginal => CnfFolderFor(CnfRunner.Original),
             InstallFinder.CnfCommunity => CnfFolderFor(CnfRunner.Community),
             InstallFinder.CnfAmd => CnfFolderFor(CnfRunner.Amd),
-            "nvidia" => _config.NvidiaFolder,
+            "darner" => _config.DarnerFolder,
             "foxhound" => FoxHoundRoot,
             "revictory" => _config.ReVIctoryFolder,
             "minixs" => MiniXsService.Dir,

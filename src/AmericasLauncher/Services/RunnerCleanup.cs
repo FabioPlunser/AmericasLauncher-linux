@@ -34,7 +34,7 @@ internal static class RunnerCleanup
         || path.StartsWith(Path.EndsInDirectorySeparator(parent) ? parent : parent + Path.DirectorySeparatorChar,
             StringComparison.OrdinalIgnoreCase);
 
-    private static string ResolveFolderAliases(string path, int remainingLinks = 32)
+    internal static string ResolveFolderAliases(string path, int remainingLinks = 32)
     {
         if (remainingLinks == 0) throw new IOException("Too many linked runner folders.");
         var root = Path.GetPathRoot(path)!;

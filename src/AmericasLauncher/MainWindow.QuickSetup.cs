@@ -39,6 +39,7 @@ public partial class MainWindow
 
     private void ShowQuickSetupDialog(RunnerProfile profile, Window? owner = null)
     {
+        var log = _runnerLogs.WriterFor(profile.Id);
         var isVodka = IsVodka(profile);
         var isChannel = RunnerService.IsChannelRunner(profile);
         var busy = false;
@@ -91,8 +92,8 @@ public partial class MainWindow
             {
                 status.Text = Localizer.T("Installing");
                 var installed = isChannel
-                    ? await _runners.UpdateVodkaSourceAsync(profile, VodkaSource.Stable, Log)
-                    : await _runners.UpdateSourceAsync(profile, Log, reviewStep: false);
+                    ? await _runners.UpdateVodkaSourceAsync(profile, VodkaSource.Stable, log)
+                    : await _runners.UpdateSourceAsync(profile, log, reviewStep: false);
                 if (!installed)
                 {
                     status.Text = Localizer.T("The install did not finish. Check the log.");
@@ -101,7 +102,7 @@ public partial class MainWindow
                 status.Text = Localizer.T("Install Done");
                 status.Text = Localizer.T("Building");
                 buildNote.Visibility = Visibility.Visible;
-                var built = await _runners.BuildAsync(profile, _config, Log);
+                var built = await _runners.BuildAsync(profile, _config, log);
                 buildNote.Visibility = Visibility.Collapsed;
                 if (!built)
                 {
@@ -117,7 +118,7 @@ public partial class MainWindow
             {
                 buildNote.Visibility = Visibility.Collapsed;
                 status.Text = "ERROR: " + ex.Message;
-                Log("ERROR: " + ex.Message);
+                log("ERROR: " + ex.Message);
                 install.IsEnabled = true;
             }
             finally

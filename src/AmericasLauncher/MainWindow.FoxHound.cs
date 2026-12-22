@@ -165,8 +165,8 @@ public partial class MainWindow
             if (url.Length == 0)
                 throw new InvalidOperationException($"the latest release has no {FoxHoundZipName}. Use the Releases page.");
 
-            await ReleaseDownload.DownloadAsync(NvidiaHttp, url, part);
-            await DownloadCheck.EnsureFileAsync(NvidiaHttp, url, part);
+            await ReleaseDownload.DownloadAsync(DownloadHttp, url, part);
+            await DownloadCheck.EnsureFileAsync(DownloadHttp, url, part);
 
             SetFoxHoundProgress("Unpacking...");
             if (target != FoxHoundRoot) throw new IOException("FoxHound's folder changed. Start the install again.");
@@ -199,6 +199,7 @@ public partial class MainWindow
         try
         {
             var (tag, _) = await GetLatestFoxHoundAsync();
+            UpdatePageRelease(_foxHoundItem, tag);
             _foxNote = tag.Length == 0 ? "Could not read the latest release."
                 : string.Equals(tag, _config.FoxHoundTag, StringComparison.OrdinalIgnoreCase) ? $"Up to date (release {tag})."
                 : string.IsNullOrEmpty(_config.FoxHoundTag) ? $"Latest release: {tag}. Click Install to download it."

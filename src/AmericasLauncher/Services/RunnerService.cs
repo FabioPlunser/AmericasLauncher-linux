@@ -21,13 +21,17 @@ public sealed class RunnerService
     public static bool IsLocal(RunnerProfile p) =>
         LocalSources.TryGetValue(p.Id, out var dir) && !string.IsNullOrWhiteSpace(dir);
 
-    /// <summary>Vodka's folder: the chosen one, or %LOCALAPPDATA%\larp. Its cache is root\cache, its data root\data.</summary>
+    /// <summary>Vodka's folder: the chosen one, or %LOCALAPPDATA%\vodka. Its cache is root\cache, its data root\data.</summary>
     public static string VodkaRoot { get; set; } = "";
-    public static string DefaultVodkaRoot => Path.Combine(Paths.DataHome, "larp");
+    public static string DefaultVodkaRoot => VodkaReleaseDir;
+
+    /// <summary>The folder Vodka used before the release install: %LOCALAPPDATA%\larp. Moved into the Vodka folder once.</summary>
+    public static string LegacyVodkaRoot => Path.Combine(Paths.DataHome, "larp");
     public static string VodkaRootDirectory => string.IsNullOrWhiteSpace(VodkaRoot) ? DefaultVodkaRoot : VodkaRoot;
 
-    /// <summary>Vodka's mods folder: root\mods. Vodka is started with LARP_MODS_DIR set to it (LaunchService).</summary>
-    public static string VodkaModsDirectory => Path.Combine(VodkaRootDirectory, "mods");
+    /// <summary>Vodka's mods folder: sources\vodka\target\release\mods, beside vodka.exe (the game loads the mods there;
+    /// LaunchService sets LARP_MODS_DIR to it).</summary>
+    public static string VodkaModsDirectory => Path.Combine(VodkaReleaseDir, "mods");
 
     /// <summary>Vodka-RDNA keeps its saves, cache and mods in its own folder, as its launcher does (the fork's README).</summary>
     public static string VodkaRdnaRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.vglalala.vodka-rdna");
@@ -44,7 +48,7 @@ public sealed class RunnerService
     public static string KovakRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.kovak");
 
     /// <summary>The mods folder of a Vodka family runner (LARP_MODS_DIR).</summary>
-    public static string VodkaModsFor(RunnerProfile? p) => Path.Combine(VodkaRootFor(p), "mods");
+    public static string VodkaModsFor(RunnerProfile? p) => p?.Id == "vodka" ? VodkaModsDirectory : Path.Combine(VodkaRootFor(p), "mods");
 
     public static string EffectiveRunnersRoot =>
         !string.IsNullOrWhiteSpace(CustomRunnersRoot) ? CustomRunnersRoot : Paths.Root;
@@ -69,7 +73,7 @@ public sealed class RunnerService
     private static bool RefuseLinked(RunnerProfile p, Action<string> log)
     {
         if (LinkedExe(p) is not { } exe) return false;
-        log($"[!!] {p.Name} runs from your own copy ({exe}), which the launcher does not build or update. " +
+        log($"[!!] Using your own copy ({exe}), which the launcher does not build or update. " +
             "Choose Manage, then Stop using this copy, to install it here.");
         return true;
     }
@@ -176,7 +180,15 @@ public sealed class RunnerService
     // ---- Installed from a GitHub release (Custom Runners) ----------------------------------------------------------
 
     /// <summary>Where a runner's release is unpacked: beside the source folder, under "releases".</summary>
-    public static string ReleaseDir(RunnerProfile p) => Path.Combine(EffectiveRunnersRoot, "releases", p.Id);
+    public static string ReleaseDir(RunnerProfile p) => p.Id == "vodka" ? VodkaReleaseDir : Path.Combine(EffectiveRunnersRoot, "releases", p.Id);
+
+    /// <summary>Where Vodka's runner folder was moved to (Move runner folder). Empty: the default folder below.</summary>
+    public static string VodkaInstallDir { get; set; } = "";
+
+    /// <summary>Vodka's release folder: the release zip is unpacked here, and vodka.exe is started from here.</summary>
+    public static string VodkaReleaseDir => string.IsNullOrWhiteSpace(VodkaInstallDir)
+        ? Path.Combine(Paths.GameLocalAppData, "vodka")
+        : VodkaInstallDir;
 
     private const string ReleaseStateFile = ".al-release.txt";
 
@@ -243,10 +255,14 @@ public sealed class RunnerService
         Directory.CreateDirectory(Path.GetDirectoryName(root)!);
         var zip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         // Downloaded beside the release folder (same drive), so a large zip does not fill the system drive's temp folder.
-        var download = Path.Combine(Path.GetDirectoryName(root)!, $"{p.Id}-download{(zip ? ".zip" : ".exe")}");
+        // Vodka's download goes into its own folder (%LOCALAPPDATA%\vodka); it is deleted after the install.
+        if (p.Id == "vodka") Directory.CreateDirectory(root);
+        var download = p.Id == "vodka"
+            ? Path.Combine(root, $"vodka-download{(zip ? ".zip" : ".exe")}")
+            : Path.Combine(Path.GetDirectoryName(root)!, $"{p.Id}-download{(zip ? ".zip" : ".exe")}");
         var size = asset.Size > 0 ? " (" + FormatBytes(asset.Size) + ")" : "";
         var old = ReadRelease(p);   // null: nothing of this repository is in the folder, so nothing of it is kept
-        log($"=== {p.Name}: downloading release {release.Tag}: {asset.Name}{size} ===");
+        log($"=== Downloading release {release.Tag}: {asset.Name}{size} ===");
         try
         {
             var lastStep = -1;
@@ -269,7 +285,8 @@ public sealed class RunnerService
                     dir => !(Directory.GetFileSystemEntries(dir) is [var only] && Directory.Exists(only)),
                     "The zip is empty.",
                     // The player's files are carried over; programs come only from the new release.
-                    keepFromOld: old == null ? null : name => !string.Equals(name, ReleaseStateFile, StringComparison.OrdinalIgnoreCase)
+                    // Vodka's folder holds the player's saves, cache and mods even before any release state exists.
+                    keepFromOld: old == null && p.Id != "vodka" ? null : name => !string.Equals(name, ReleaseStateFile, StringComparison.OrdinalIgnoreCase)
                                                               && !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)), ct);
                 exe = FindReleaseExe(p, root)
                       ?? throw new InvalidOperationException("the release zip has no .exe in it.");
@@ -295,7 +312,7 @@ public sealed class RunnerService
                 else log("[!!] Windows 10: this release's exe has no D3D12 Agility SDK exports; it may fail with " +
                          "\"the device supports SM 0x65 only\".");
             }
-            log($"[ok] {p.Name} release {release.Tag} is installed in {root}.");
+            log($"[ok] Installed release {release.Tag} in {root}.");
             log($"     Launch Game starts {exe}. Nothing was built.");
             return true;
         }
@@ -319,7 +336,7 @@ public sealed class RunnerService
     {
         var exes = Directory.GetFiles(root, "*.exe", SearchOption.AllDirectories)
             .Select(f => new FileInfo(f))
-            .Where(f => !IsHelperExe(f.Name))
+            .Where(f => !InstallFinder.IsHelperExe(f.Name))
             .OrderBy(f => Path.GetRelativePath(root, f.FullName).Count(c => c == Path.DirectorySeparatorChar))   // shallowest first
             .ToList();
         if (exes.Count == 0) return null;
@@ -327,13 +344,6 @@ public sealed class RunnerService
         var pick = exes.FirstOrDefault(f => wanted.Any(w => w.Length > 4 && string.Equals(f.Name, w, StringComparison.OrdinalIgnoreCase)))
                    ?? exes.OrderByDescending(f => f.Length).First();
         return Path.GetRelativePath(root, pick.FullName);
-    }
-
-    private static bool IsHelperExe(string name)
-    {
-        var n = name.ToLowerInvariant();
-        return n.StartsWith("unins") || n.StartsWith("vc_redist") || n.Contains("setup") || n.Contains("installer")
-               || n.Contains("crashpad") || n.Contains("crash_handler") || n.Contains("updater");
     }
 
     /// <summary>
@@ -345,7 +355,18 @@ public sealed class RunnerService
         if (ReadRelease(p) is not { } installed) return UpdateStatus.NotInstalled;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(20));
-        var latest = GitHubReleases.Latest(await GitHubReleases.ListAsync(p.GitUrl, cts.Token), installed.Prerelease);
+        var releases = await GitHubReleases.ListAsync(p.GitUrl, cts.Token);
+        // Vodka: only the newest stable release is checked, and a pre-release installed is not compared with it.
+        if (p.Id == "vodka")
+        {
+            if (installed.Prerelease) return UpdateStatus.NotChecked;
+            var stable = releases.FirstOrDefault(r => !r.Prerelease && r.Usable != null);
+            if (stable == null) return UpdateStatus.Unknown;
+            return string.Equals(stable.Tag, installed.Tag, StringComparison.OrdinalIgnoreCase)
+                ? UpdateStatus.UpToDate
+                : UpdateStatus.UpdateAvailable;
+        }
+        var latest = GitHubReleases.Latest(releases, installed.Prerelease);
         if (latest == null) return UpdateStatus.Unknown;
         return string.Equals(latest.Tag, installed.Tag, StringComparison.OrdinalIgnoreCase)
             ? UpdateStatus.UpToDate
@@ -444,7 +465,8 @@ public sealed class RunnerService
     {
         if (LinkedExe(p) != null) return IsInstalled(p) ? UpdateStatus.NotChecked : UpdateStatus.NotInstalled;
         if (IsLocal(p)) return IsInstalled(p) ? UpdateStatus.UpToDate : UpdateStatus.NotInstalled;
-        if (IsChannelRunner(p))
+        // Vodka installed from a release is checked against the releases, not the source channel.
+        if (IsChannelRunner(p) && !(p.Id == "vodka" && UsesRelease(p)))
         {
             try { return await CheckVodkaAsync(p, ct); }
             catch (Exception ex) when (ex is not OperationCanceledException) { return UpdateStatus.Unknown; }
@@ -457,7 +479,7 @@ public sealed class RunnerService
             catch (Exception ex) when (ex is not OperationCanceledException) { return UpdateStatus.Unknown; }
         }
 
-        // sourceOnly: runners without a built exe (Nvidia page) count as installed when the git clone exists.
+        // sourceOnly: runners without a built exe (Darner page) count as installed when the git clone exists.
         if (sourceOnly ? !HasSource(p) : !IsInstalled(p)) return UpdateStatus.NotInstalled;
         if (await CustomSourceProblemAsync(p, ct) != null) return UpdateStatus.NotInstalled;
         try
@@ -580,7 +602,7 @@ public sealed class RunnerService
         RunnerProfile p, string channel, Action<string> log, CancellationToken ct = default, string? version = null)
     {
         if (RefuseLinked(p, log)) return false;
-        log($"=== {p.Name}: checking git ===");
+        log("=== Checking Git ===");
         foreach (var dependency in p.Dependencies.Where(d =>
                      string.Equals(d.Check, "command:git", StringComparison.OrdinalIgnoreCase)))
         {
@@ -610,11 +632,11 @@ public sealed class RunnerService
         {
             if (string.IsNullOrEmpty(latest))
             {
-                log("[!!] Vodka has no published release yet. Use Experimental instead.");
+                log("[!!] No release has been published yet. Use Experimental instead.");
                 return false;
             }
             tag = latest;
-            log($"=== Downloading {p.Name} release {tag} (Stable) ===");
+            log($"=== Downloading release {tag} (Stable) ===");
         }
         else if (channel == VodkaSource.Version)
         {
@@ -624,11 +646,11 @@ public sealed class RunnerService
                 return false;
             }
             tag = version;
-            log($"=== Downloading {p.Name} {tag} (selected version) ===");
+            log($"=== Downloading {tag} (selected version) ===");
         }
         else
         {
-            log($"=== Downloading {p.Name} main (Experimental) ===");
+            log("=== Downloading main (Experimental) ===");
         }
 
         var before = HasSource(p) ? await GetHeadAsync(dir, ct, full: true) : "";
@@ -659,8 +681,8 @@ public sealed class RunnerService
 
         var shortAfter = after.Length > 7 ? after[..7] : after;
         log(string.Equals(before, after, StringComparison.OrdinalIgnoreCase)
-            ? $"[ok] Vodka source is already at {shortAfter}. Nothing new was downloaded."
-            : $"[ok] Vodka source is at {shortAfter} ({(channel is VodkaSource.Stable or VodkaSource.Version ? "release " + tag : "Experimental")}). Nothing was built. Click Build.");
+            ? $"[ok] Source is already at {shortAfter}. Nothing new was downloaded."
+            : $"[ok] Source is at {shortAfter} ({(channel is VodkaSource.Stable or VodkaSource.Version ? "release " + tag : "Experimental")}). Nothing was built. Click Build.");
         return true;
     }
 
@@ -884,7 +906,7 @@ public sealed class RunnerService
             return Directory.Exists(SourceDir(p));
         }
         // Only git is needed here; the build tools are installed by BuildAsync.
-        log($"=== {p.Name}: checking git ===");
+        log("=== Checking Git ===");
         foreach (var dependency in p.Dependencies.Where(d =>
                      string.Equals(d.Check, "command:git", StringComparison.OrdinalIgnoreCase)))
         {
@@ -966,7 +988,7 @@ public sealed class RunnerService
         if (RefuseLinked(p, log)) return false;
         if (!HasSource(p))
         {
-            log($"[!!] {p.Name} has no source yet. Click 'Update Source' first.");
+            log("[!!] No source downloaded yet. Click 'Update Source' first.");
             return false;
         }
 
@@ -977,7 +999,7 @@ public sealed class RunnerService
         }
 
         // 1) Requirements (git, build tools, rust ...)
-        log($"=== {p.Name}: checking requirements ===");
+        log("=== Checking requirements ===");
         VodkaToolset? vodkaTools = null;
         foreach (var dependency in p.Dependencies)
         {
@@ -990,10 +1012,10 @@ public sealed class RunnerService
                 vodkaTools = await DependencyService.FindVodkaToolsetAsync(ct);
                 if (vodkaTools == null)
                 {
-                    log("[!!] Vodka needs Visual Studio 2019 16.8 or newer (MSVC 14.28+). Install or update the x64 C++ build tools in Visual Studio Installer, then click Build again.");
+                    log("[!!] This build requires Visual Studio 2019 16.8 or newer (MSVC 14.28+). Install or update the x64 C++ build tools in Visual Studio Installer, then click Build again.");
                     return false;
                 }
-                log($"[ok] Vodka will use MSVC {vodkaTools.Version}.");
+                log($"[ok] Using MSVC {vodkaTools.Version}.");
                 continue;
             }
             if (!await _dependencies.EnsureAsync(dependency, log, ct)) return false;
@@ -1017,6 +1039,9 @@ public sealed class RunnerService
             log($"Already built from this source ({after}).");
             // (A failed download is said in the log; the launch tries again.)
             await AgilityService.EnsureRuntimeAsync(SourceExePath(p), log, ct);
+            // Check the shader pack even when Cargo can be skipped. This repairs a missing pack
+            // or completes a build that stopped before the shaders were installed.
+            if (!await InstallBuildShadersAsync(p, alreadyBuilt: true, log, ct)) return false;
             UseSourceBuild(p, log);
             return true;
         }
@@ -1116,13 +1141,6 @@ public sealed class RunnerService
             }
         }
 
-        if (p.Id is "vodka" or "vodka-rdna")
-        {
-            // The runners.json build no longer copies the pack: install it here, checked against its hashes.
-            if (!VodkaShaderPack.Install(Path.Combine(dir, "target", "shader-replace"), Path.Combine(dir, "target", "release"), dir, log))
-                return false;
-        }
-
         if (p.Id == "victory-bogdy")
         {
             if (BogdyBuild.RelativeExe(dir, bogdyOutput) is not { } relative)
@@ -1148,6 +1166,10 @@ public sealed class RunnerService
             return false;
         }
 
+        // The build commands in Data/runners.json leave shader installation to the launcher.
+        // Use the detected exe directory for RDNA so get-runtimes.ps1 writes beside the new build.
+        if (!await InstallBuildShadersAsync(p, alreadyBuilt: false, log, ct)) return false;
+
         if (AgilityService.Needed)
         {
             if (AgilityService.HasExports(SourceExePath(p)))
@@ -1160,9 +1182,26 @@ public sealed class RunnerService
         config.InstalledVersions[p.Id] = after;
         UseSourceBuild(p, log);
         log(p.IsCustom
-            ? $"[ok] {p.Name} compiled ({after}). Check the project's instructions for additional files such as replacement shaders and runtime libraries."
-            : $"[ok] {p.Name} is ready ({after}).");
+            ? $"[ok] Build complete ({after}). Check the project's instructions for additional files such as replacement shaders and runtime libraries."
+            : $"[ok] Ready ({after}).");
         return true;
+    }
+
+    private static async Task<bool> InstallBuildShadersAsync(
+        RunnerProfile p, bool alreadyBuilt, Action<string> log, CancellationToken ct)
+    {
+        if (p.Id is not ("vodka" or "vodka-rdna")) return true;
+
+        var source = SourceDir(p);
+        if (p.Id == "vodka-rdna")
+        {
+            var output = Path.GetDirectoryName(SourceExePath(p))!;
+            return await VodkaShaderPack.InstallRdnaAsync(source, output, log, ct);
+        }
+
+        var pack = Path.Combine(source, "target", "shader-replace");
+        if (alreadyBuilt && !Directory.Exists(pack)) return true;
+        return VodkaShaderPack.Install(pack, Path.Combine(source, "target", "release"), source, log);
     }
 
     /// <summary>After a build from source, Launch Game starts the build instead of an installed release (which stays).</summary>

@@ -5,6 +5,12 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string FaData = """
+Actions ||| عملیات
+Updates ||| به‌روزرسانی‌ها
+Check for all updates ||| بررسی همهٔ به‌روزرسانی‌ها
+Checks installed runners in this list ||| نسخه‌های نصب‌شده در این فهرست را بررسی می‌کند
+No installed runners ||| نسخه‌ای نصب نشده است
+Not checked ||| بررسی نشده
 # Sidebar, launch and home
 - New Update available ||| - به‌روزرسانی جدید در دسترس است
 Minimize ||| کوچک‌کردن پنجره
@@ -1577,23 +1583,23 @@ Remove Menyoo DX12 from {0}? ||| Menyoo DX12 از {0} حذف شود؟
 Running the Menyoo uninstaller... ||| در حال اجرای حذف‌کنندهٔ Menyoo...
 Preparing the Menyoo package... ||| در حال آماده‌سازی بستهٔ Menyoo...
 Opening the Co-Op firewall rule... ||| در حال باز کردن قانون فایروال برای بازی گروهی...
-# Vise Mod + Custom Radio: dialogs and status text
-Could not read the Vise Mod + Custom Radio release page: {0} ||| خواندن صفحهٔ نسخهٔ Vise Mod + Custom Radio ممکن نشد: {0}
+# Custom Radio with Vise Mod: dialogs and status text
+Could not read the Custom Radio with Vise Mod release page: {0} ||| خواندن صفحهٔ نسخهٔ Custom Radio with Vise Mod ممکن نشد: {0}
 Could not open the music folder: {0} ||| باز کردن پوشهٔ موسیقی ممکن نشد: {0}
-Remove Vise Mod + Custom Radio from: {0}? Your music and settings are kept. VISE stays installed. Close the game first. ||| Vise Mod + Custom Radio از اینها حذف شود: {0}؟ موسیقی و تنظیمات شما نگه داشته می‌شوند. VISE نصب‌شده می‌ماند. ابتدا بازی را ببندید.
-Could not get the Vise Mod + Custom Radio installer to remove it: {0} ||| دریافت نصب‌کنندهٔ Vise Mod + Custom Radio برای حذف آن ممکن نشد: {0}
-Remove Vise Mod + Custom Radio ||| حذف Vise Mod + Custom Radio
-Running the Vise Mod + Custom Radio uninstaller... ||| در حال اجرای حذف‌کنندهٔ Vise Mod + Custom Radio...
+Remove Custom Radio with Vise Mod from: {0}? Your music and settings are kept. VISE stays installed. Close the game first. ||| Custom Radio with Vise Mod از اینها حذف شود: {0}؟ موسیقی و تنظیمات شما نگه داشته می‌شوند. VISE نصب‌شده می‌ماند. ابتدا بازی را ببندید.
+Could not get the Custom Radio with Vise Mod installer to remove it: {0} ||| دریافت نصب‌کنندهٔ Custom Radio with Vise Mod برای حذف آن ممکن نشد: {0}
+Remove Custom Radio with Vise Mod ||| حذف Custom Radio with Vise Mod
+Running the Custom Radio with Vise Mod uninstaller... ||| در حال اجرای حذف‌کنندهٔ Custom Radio with Vise Mod...
 No larp or Vodka runner with its game exe was found. Set the runner's folder first (under its Play button). ||| هیچ اجراکنندهٔ larp یا Vodka با فایل اجرایی بازی پیدا نشد. ابتدا پوشهٔ اجراکننده را تعیین کنید (زیر دکمهٔ «بازی» آن).
 Install into the plugins folder of: ||| نصب در پوشهٔ plugins این موارد:
-Could not read the Vise Mod + Custom Radio releases: {0} ||| خواندن نسخه‌های Vise Mod + Custom Radio ممکن نشد: {0}
-No Vise Mod + Custom Radio release with {0} was found. ||| هیچ نسخه‌ای از Vise Mod + Custom Radio با {0} پیدا نشد.
-Install an older Vise Mod + Custom Radio ||| نصب نسخهٔ قدیمی‌تر Vise Mod + Custom Radio
-Choose a Vise Mod + Custom Radio version to download: ||| نسخه‌ای از Vise Mod + Custom Radio را برای دریافت انتخاب کنید:
-Could not download Vise Mod + Custom Radio: {0} ||| دریافت Vise Mod + Custom Radio ممکن نشد: {0}
-Running the Vise Mod + Custom Radio installer... ||| در حال اجرای نصب‌کنندهٔ Vise Mod + Custom Radio...
-Could not start the Vise Mod + Custom Radio installer: {0} ||| اجرای نصب‌کنندهٔ Vise Mod + Custom Radio ممکن نشد: {0}
-Vise Mod + Custom Radio log ||| گزارش Vise Mod + Custom Radio
+Could not read the Custom Radio with Vise Mod releases: {0} ||| خواندن نسخه‌های Custom Radio with Vise Mod ممکن نشد: {0}
+No Custom Radio with Vise Mod release with {0} was found. ||| هیچ نسخه‌ای از Custom Radio with Vise Mod با {0} پیدا نشد.
+Install an older Custom Radio with Vise Mod ||| نصب نسخهٔ قدیمی‌تر Custom Radio with Vise Mod
+Choose a Custom Radio with Vise Mod version to download: ||| نسخه‌ای از Custom Radio with Vise Mod را برای دریافت انتخاب کنید:
+Could not download Custom Radio with Vise Mod: {0} ||| دریافت Custom Radio with Vise Mod ممکن نشد: {0}
+Running the Custom Radio with Vise Mod installer... ||| در حال اجرای نصب‌کنندهٔ Custom Radio with Vise Mod...
+Could not start the Custom Radio with Vise Mod installer: {0} ||| اجرای نصب‌کنندهٔ Custom Radio with Vise Mod ممکن نشد: {0}
+Custom Radio with Vise Mod log ||| گزارش Custom Radio with Vise Mod
 # MiniXS: dialogs and status text
 Not installed. Click Install. ||| نصب نشده است. روی «نصب» کلیک کنید.
 Installed: {0}. Download the Direct3D Agility SDK in Runtime first, Play stays off until then. ||| نصب‌شده: {0}. ابتدا Direct3D Agility SDK را از Runtime دریافت کنید؛ تا آن موقع «بازی» غیرفعال می‌ماند.
@@ -1663,7 +1669,7 @@ Keyboard and mouse controls for Vodka, through the release's own installer. Inst
 Remove truekeys from Vodka ||| حذف truekeys از Vodka
 Trainer and Online Co-Op menu for DirectX 12 runners. Install asks which runner it is for. ||| منوی ترینر و بازی گروهی آنلاین (Co-Op) برای اجراکننده‌های DirectX 12. «نصب» می‌پرسد برای کدام اجراکننده است.
 Allow Co-Op ||| اجازهٔ بازی گروهی (Co-Op)
-Vise Mod + Custom Radio ||| Vise Mod + رادیوی سفارشی
+Custom Radio with Vise Mod ||| Vise Mod + رادیوی سفارشی
 Adds your own station to the radio wheel: local music, YouTube, Plex or Spotify. Install runs the author's installer for each chosen runner (VISE is installed too if it is missing). Delete keeps your music, settings and VISE. ||| ایستگاه خودتان را به چرخهٔ رادیو اضافه می‌کند: موسیقی محلی، YouTube، Plex یا Spotify. «نصب» نصب‌کنندهٔ سازنده را برای هر اجراکنندهٔ انتخاب‌شده اجرا می‌کند (اگر VISE نصب نباشد، آن هم نصب می‌شود). «حذف» موسیقی، تنظیمات و VISE شما را نگه می‌دارد.
 Music folder ||| پوشهٔ موسیقی
 Downloads the newest release and runs its installer. ||| جدیدترین نسخه را دریافت می‌کند و نصب‌کننده‌اش را اجرا می‌کند.
@@ -1773,8 +1779,8 @@ Cool Start ||| Cool Start
 Cool Start finished. Your save exports, data, mods and custom folders were kept. ||| Cool Start تمام شد. خروجی‌های ذخیره، داده‌ها، mod ها و پوشه‌های سفارشی شما نگه داشته شدند.
 Could not download Kerosene:  ||| Kerosene دانلود نشد: 
 Could not download Menyoo DX12:  ||| Menyoo DX12 دانلود نشد: 
-Could not download Vise Mod + Custom Radio:  ||| Vise Mod + Custom Radio دانلود نشد: 
-Could not get the Vise Mod + Custom Radio installer to remove it:  ||| نصب‌کنندهٔ Vise Mod + Custom Radio برای حذف آن دریافت نشد: 
+Could not download Custom Radio with Vise Mod:  ||| Custom Radio with Vise Mod دانلود نشد: 
+Could not get the Custom Radio with Vise Mod installer to remove it:  ||| نصب‌کنندهٔ Custom Radio with Vise Mod برای حذف آن دریافت نشد: 
 Could not install SumoNoir Achievements:  ||| SumoNoir Achievements نصب نشد: 
 Could not move the MiniXS folder:  ||| پوشهٔ MiniXS جابه‌جا نشد: 
 Could not move the Vodka folder:  ||| پوشهٔ Vodka جابه‌جا نشد: 
@@ -1782,11 +1788,11 @@ Could not open the music folder:  ||| پوشهٔ موسیقی باز نشد:
 Could not open truekeys.ini:  ||| truekeys.ini باز نشد: 
 Could not read the SumoNoir Achievements release page:  ||| صفحهٔ ریلیز SumoNoir Achievements خوانده نشد: 
 Could not read the SumoNoir Achievements releases:  ||| ریلیزهای SumoNoir Achievements خوانده نشدند: 
-Could not read the Vise Mod + Custom Radio release page:  ||| صفحهٔ ریلیز Vise Mod + Custom Radio خوانده نشد: 
-Could not read the Vise Mod + Custom Radio releases:  ||| ریلیزهای Vise Mod + Custom Radio خوانده نشدند: 
+Could not read the Custom Radio with Vise Mod release page:  ||| صفحهٔ ریلیز Custom Radio with Vise Mod خوانده نشد: 
+Could not read the Custom Radio with Vise Mod releases:  ||| ریلیزهای Custom Radio with Vise Mod خوانده نشدند: 
 Could not start the Kerosene script:  ||| اسکریپت Kerosene شروع نشد: 
 Could not start the Menyoo installer:  ||| نصب‌کنندهٔ Menyoo شروع نشد: 
-Could not start the Vise Mod + Custom Radio installer:  ||| نصب‌کنندهٔ Vise Mod + Custom Radio شروع نشد: 
+Could not start the Custom Radio with Vise Mod installer:  ||| نصب‌کنندهٔ Custom Radio with Vise Mod شروع نشد: 
 Delete Achievements.dll from:  ||| Achievements.dll را از این مسیر حذف کنید: 
 Download the runtime files that Vodka uses. "Download all" puts every file next to vodka.exe. ||| فایل‌های runtime مورد استفادهٔ Vodka را دانلود کنید. «دانلود همه» هر فایل را کنار vodka.exe قرار می‌دهد.
 Enable mods for Darner? Darner will load every DLL in its mods folder the next time it starts. ||| mod ها برای Darner فعال شوند؟ Darner در دفعهٔ بعدی اجرا، هر DLL موجود در پوشهٔ mods خود را بارگذاری می‌کند.
@@ -1794,7 +1800,7 @@ Installs on this PC ||| روی این کامپیوتر نصب شده
 Larp build (not recognised) ||| Build لارپ (شناسایی نشد)
 LarpCity ·  ||| LarpCity · 
 Move Vodka folder ||| جابه‌جایی پوشهٔ Vodka
-No Vise Mod + Custom Radio release with  ||| هیچ ریلیز Vise Mod + Custom Radio با 
+No Custom Radio with Vise Mod release with  ||| هیچ ریلیز Custom Radio with Vise Mod با 
 No default builds or caches to remove. Custom folders are kept. ||| هیچ build یا کش پیش‌فرضی برای حذف وجود ندارد. پوشه‌های سفارشی حفظ می‌شوند.
 No releases with a Windows zip or exe were found. ||| هیچ ریلیزی با فایل zip یا exe ویندوز پیدا نشد.
 No runner was found in that folder. Drop the folder that holds the runner's .exe. ||| هیچ runnerی در این پوشه پیدا نشد. پوشه‌ای را که فایل .exe runner را دارد رها کنید.
@@ -1939,13 +1945,13 @@ Edit your character in the game. Install asks which runner it is for. ||| شخص
 Latest release: {0} ||| آخرین انتشار: {0}
 Could not read latest version. ||| خواندن آخرین نسخه ممکن نشد.
 VarIable Weather Everywhere ||| VarIable Weather Everywhere
-SixM ||| SixM
+FasterMP ||| FasterMP
 More varied weather ||| آب‌وهوای متنوع‌تر
 When this mod runs, Vodka's own Weather fix setting is turned off. ||| وقتی این مود اجرا می‌شود، تنظیم Weather fix خود Vodka خاموش می‌شود.
 Weather Settings ||| تنظیمات آب‌وهوا
 Opens VarIableWeather.ini in the mods folder. ||| فایل VarIableWeather.ini را در پوشه مودها باز می‌کند.
 Weather comes in spells: fair weather from the game, then unsettled weather of clouds, rain, thunder and storms. Install asks which runner it is for. Weather Settings edits VarIableWeather.ini (spell lengths, variance, hurricanes). ||| آب‌وهوا در دوره‌ها می‌آید: ابتدا آب‌وهوای خود بازی، سپس آب‌وهوای ناپایدار با ابر، باران، رعد و توفان. نصب می‌پرسد برای کدام runner است. تنظیمات آب‌وهوا فایل VarIableWeather.ini را ویرایش می‌کند (طول دوره‌ها، تنوع، طوفان‌های گردبادی).
-Press F8 in the game to open the SixM menu. Choose a server to join and play together. ||| در بازی F8 را بزنید تا منوی SixM باز شود. یک سرور انتخاب کنید و با هم بازی کنید.
+Press F8 in the game to open the FasterMP menu. Choose a server to join and play together. ||| در بازی F8 را بزنید تا منوی FasterMP باز شود. یک سرور انتخاب کنید و با هم بازی کنید.
 Host server ||| میزبانی سرور
 Opens the hosting guide. ||| راهنمای میزبانی را باز می‌کند.
 Multiplayer for Larp: see each other, drive, fight and talk together. Install asks which runner it is for. Host server explains how to run a server. ||| چندنفره برای Larp: یکدیگر را ببینید، رانندگی کنید، بجنگید و با هم حرف بزنید. نصب می‌پرسد برای کدام runner است. میزبانی سرور توضیح می‌دهد چطور سرور را اجرا کنید.
@@ -1956,5 +1962,692 @@ Dark ||| تیره
 Light ||| روشن (حالت روز)
 System ||| هماهنگ با سیستم
 Off by default. Turn it on to share one save folder between runners of the same game. Each runner keeps its own settings. ||| به‌طور پیش‌فرض خاموش است. روشنش کنید تا یک پوشهٔ ذخیره بین runnerهای همان بازی مشترک شود. هر runner تنظیمات خودش را نگه می‌دارد.
+# ---- Shortcut dialog, start options (--tray, --close-on-start) and Steam runner
+Shortcut ||| میان‌بر
+Create a Desktop or Start menu shortcut that starts the game with this runner. ||| یک میان‌بر روی دسکتاپ یا در منوی استارت بسازید که بازی را با این اجراکننده اجرا کند.
+Create a Desktop or Start menu shortcut that starts the game with this CNF version and console. ||| یک میان‌بر روی دسکتاپ یا در منوی استارت بسازید که بازی را با این نسخه CNF و این کنسول اجرا کند.
+Create shortcut ||| ساخت میان‌بر
+Could not determine the launcher executable path. ||| مسیر فایل اجرایی لانچر مشخص نشد.
+Desktop ||| دسکتاپ
+Start menu ||| منوی استارت
+Keep the launcher minimized ||| لانچر کوچک بماند
+Start the launcher in the tray ||| اجرای لانچر در ناحیه اعلان‌ها
+Close the launcher once the game has started ||| بستن لانچر پس از شروع بازی
+Close the launcher when the game exits ||| بستن لانچر هنگام خروج از بازی
+Create ||| ساخت
+Choose the Desktop, the Start menu or both. ||| دسکتاپ، منوی استارت یا هر دو را انتخاب کنید.
+Starts the game with this runner, the same as pressing Launch or Play here. Put it on: ||| بازی را با این اجراکننده اجرا می‌کند، درست مثل زدن اجرا یا بازی در اینجا. قرار دادن در:
+While the game runs: ||| هنگام اجرای بازی:
+Shortcut created: ||| میان‌بر ساخته شد:
+Could not create: ||| ساخته نشد:
+Add the launcher to your Steam library, or a runner that starts the game straight away. ||| لانچر را به کتابخانه Steam خود اضافه کنید، یا اجراکننده‌ای که بازی را مستقیم اجرا می‌کند.
+Play in Steam starts ||| دکمه بازی در Steam اجرا می‌کند
+What Play in Steam starts ||| آنچه دکمه بازی در Steam اجرا می‌کند
+Americas Launcher only ||| فقط Americas Launcher
+The launcher starts hidden, with an icon by the clock. Click the icon to open it. ||| لانچر پنهان اجرا می‌شود، با یک آیکون کنار ساعت. برای باز کردن آن روی آیکون کلیک کنید.
+The launcher closes as soon as the game is running. Steam then cannot track the game itself. ||| لانچر به‌محض اجرای بازی بسته می‌شود. در این حالت Steam نمی‌تواند خودش بازی را دنبال کند.
+Steam then sees the game end, so playtime and the Playing status are right. ||| در این حالت Steam پایان بازی را می‌بیند و زمان بازی و وضعیت «در حال بازی» درست است.
+Adds a shortcut to Steam for what is picked above. Steam must be closed while it is added. ||| برای مورد انتخاب‌شده در بالا یک میان‌بر به Steam اضافه می‌کند. هنگام افزودن، Steam باید بسته باشد.
+The game's splash image was not found, so Steam shows its own library art. ||| تصویر آغازین بازی پیدا نشد، بنابراین Steam تصاویر کتابخانه خودش را نشان می‌دهد.
+The library art could not be written for every account (see the log). ||| تصاویر کتابخانه برای همه حساب‌ها نوشته نشد (گزارش را ببینید).
+Added "{0}" to {n0} Steam account(s). ||| «{0}» به {n0} حساب Steam اضافه شد.
+Updated "{0}" in {n0} Steam account(s). ||| «{0}» در {n0} حساب Steam به‌روز شد.
+Show Americas Launcher ||| نمایش Americas Launcher
+Exit ||| خروج
+{0} could not be updated. Check the messages in the launcher. ||| {0} به‌روز نشد. پیام‌های لانچر را بررسی کنید.
+Could not select {0}. Open its card in the launcher and try again. ||| {0} انتخاب نشد. کارت آن را در لانچر باز کنید و دوباره امتحان کنید.
+Start the launcher in the tray: ON ||| اجرای لانچر در ناحیه اعلان‌ها: روشن
+Start the launcher in the tray: OFF ||| اجرای لانچر در ناحیه اعلان‌ها: خاموش
+Close the launcher once the game has started: ON ||| بستن لانچر پس از شروع بازی: روشن
+Close the launcher once the game has started: OFF ||| بستن لانچر پس از شروع بازی: خاموش
+Close the launcher when the game exits: ON ||| بستن لانچر هنگام خروج از بازی: روشن
+Close the launcher when the game exits: OFF ||| بستن لانچر هنگام خروج از بازی: خاموش
+Larp More Better is not installed. Install it on the Larp Based page first. ||| Larp More Better نصب نیست. اول آن را در صفحهٔ Larp Based نصب کنید.
+Put the runner's name in the shortcut's name ||| نام اجراکننده در نام میان‌بر بیاید
+Off: the shortcut is named after the game only. A shortcut for another runner then gets the same name and replaces it. ||| خاموش: میان‌بر فقط نام بازی را دارد. میان‌بر اجراکننده دیگر در این حالت همان نام را می‌گیرد و جای آن را می‌گیرد.
+Create a Desktop or Start menu shortcut that starts Larp More Better with this console. ||| یک میان‌بر روی دسکتاپ یا در منوی استارت بسازید که Larp More Better را با این کنسول اجرا کند.
+Three slots for your own runners. Enter the GitHub repository URL without .git at the end. Example: https://github.com/Marvisak/VIctory ||| سه جای خالی برای رانرهای شما. آدرس مخزن GitHub را بدون .git در انتها وارد کنید. مثال: https://github.com/Marvisak/VIctory
+Data is fetched live from ||| داده‌ها به‌صورت زنده از این منبع دریافت می‌شود
+A new release is available ({0} -> {1}). Click Install to update. ||| نسخه جدیدی موجود است ({0} -> {1}). برای به‌روزرسانی روی نصب کلیک کنید.
+by ReTerryDavis ||| توسط ReTerryDavis
+by TrustNo1-Coder ||| توسط TrustNo1-Coder
+by recklessfish ||| توسط recklessfish
+by readmet3xt-lab ||| توسط readmet3xt-lab
+A folder named {0} already exists in {1}. Pick another place. ||| پوشه‌ای به نام {0} از قبل در {1} وجود دارد. مکان دیگری انتخاب کنید.
+Could not rename the folder to CNF-Larp: {0} ||| تغییر نام پوشه به CNF-Larp انجام نشد: {0}
+Failed to delete the {0} cache: {1} ||| حذف کش {0} انجام نشد: {1}
+A folder named CNF-Larp already exists in {0}. Rename or move it first. ||| پوشه‌ای به نام CNF-Larp از قبل در {0} وجود دارد. ابتدا آن را تغییر نام دهید یا جابه‌جا کنید.
+CNF-Larp was copied to {0}, and CNF now uses that folder. {1} ||| CNF-Larp به {0} کپی شد و CNF اکنون از آن پوشه استفاده می‌کند. {1}
+Delete {0}? Its whole folder is removed, including everything saved in it. ||| {0} حذف شود؟ کل پوشه آن، از جمله هر چیزی که در آن ذخیره شده، حذف خواهد شد.
+•  Adding OptiScaler will be available from the mod list. ||| •  افزودن OptiScaler از فهرست مودها در دسترس خواهد بود.
+•  Easier setup: a getting-started guide will be added so new users can get going faster. ||| •  راه‌اندازی ساده‌تر: راهنمای شروع کار اضافه می‌شود تا کاربران جدید سریع‌تر شروع کنند.
+•  Quick Play will be more useful and better looking. ||| •  Quick Play کاربردی‌تر و زیباتر خواهد شد.
+•  The Mods section will be improved and its mod list expanded. ||| •  بخش مودها بهبود می‌یابد و فهرست مودهای آن گسترش پیدا می‌کند.
+•  Vodka, Larp-dilih and Gimzzy runners will be added. ||| •  رانرهای Vodka، Larp-dilih و Gimzzy اضافه خواهند شد.
+•  Want a new language in the launcher? Send your language request through the questions and requests link in the bottom left. ||| •  زبان جدیدی در لانچر می‌خواهید؟ درخواست زبان خود را از طریق لینک سوال‌ها و درخواست‌ها در پایین سمت چپ ارسال کنید.
+Delete winmm.dll from: {0}? Other mods are not touched. ||| winmm.dll از {0} حذف شود؟ سایر مودها تغییر نمی‌کنند.
+Output ||| خروجی
+Mouse ||| ماوس
+Camera ||| دوربین
+Vehicle ||| وسیله نقلیه
+Controller ||| کنترلر
+Bindings ||| کلیدها
+Other controls ||| سایر کنترل‌ها
+HUD and stats ||| HUD و آمار
+On-screen indicators ||| نشانگرهای روی صفحه
+Performance panels ||| پنل‌های عملکرد
+Small panel ||| پنل کوچک
+Memory budgets ||| سهمیه حافظه
+Pipeline cache ||| کش پایپ‌لاین
+Upscaling ||| افزایش وضوح
+Detail ||| جزئیات
+Frames ||| فریم‌ها
+Compatibility mods ||| مودهای سازگاری
+Latency ||| تأخیر
+Shadows ||| سایه‌ها
+Textures ||| بافت‌ها
+Water and volumetrics ||| آب و حجمی‌ها
+Untested: read by the title, their effect here is not known ||| تست نشده: از روی عنوان خوانده شده، اثر آن‌ها اینجا مشخص نیست
+Movement and interaction ||| حرکت و تعامل
+Combat ||| نبرد
+Driving ||| رانندگی
+Aircraft ||| هواپیما
+Camera and puzzles ||| دوربین و پازل‌ها
+D-pad and menus ||| D-pad و منوها
+Folder: {0} ||| پوشه: {0}
+Folder not found ||| پوشه پیدا نشد
+Build: {0} ||| نسخه بیلد: {0}
+xbs_logo_480.png was not found in the Game Folder. ||| xbs_logo_480.png در پوشه بازی پیدا نشد.
+The game reads these changes at its next start. Title settings: {0} ||| بازی این تغییرات را در اجرای بعدی می‌خواند. تنظیمات عنوان: {0}
+Windows HDR is off or unavailable on {0}. ||| HDR ویندوز روی {0} خاموش یا در دسترس نیست.
+{0} does not support HDR in its current configuration. ||| {0} در پیکربندی فعلی از HDR پشتیبانی نمی‌کند.
+Windows display information is unavailable. Manual HDR settings are available. ||| اطلاعات نمایشگر ویندوز در دسترس نیست. تنظیمات دستی HDR در دسترس است.
+Install downloads the nvidia-FULL or amd-FULL release from git.gtahub.st/gamingwithhomie69/larpcity, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd. ||| نصب، نسخه nvidia-FULL یا amd-FULL را از git.gtahub.st/gamingwithhomie69/larpcity دانلود می‌کند و سپس configure.cmd را در لاگ زیر اجرا می‌کند. Play فایل series-s.cmd یا series-x.cmd را اجرا می‌کند.
+Small ||| کوچک
+Classic PC (default) ||| PC کلاسیک (پیش‌فرض)
+Modern PC ||| PC مدرن
+Custom ||| سفارشی
+Menu style ||| سبک منو
+Appearance of the F10 menu. ||| ظاهر منوی F10.
+Menu background transparency (%) ||| شفافیت پس‌زمینه منو (%)
+Amount of the game visible behind the new menu. ||| میزان نمایش بازی پشت منوی جدید.
+Menu text size ||| اندازه متن منو
+Text and button size in the new menu. ||| اندازه متن و دکمه در منوی جدید.
+Default console for the runner. The launcher?s Play Series S and Play Series X buttons select the corresponding console. ||| کنسول پیش‌فرض رانر. دکمه‌های Play Series S و Play Series X لانچر، کنسول مربوطه را انتخاب می‌کنند.
+Window mode at startup. ||| حالت پنجره هنگام شروع.
+Stretch to the window ||| کشیدن به اندازه پنجره
+Stretch the picture to fill the window. ||| تصویر را برای پر کردن پنجره بکشید.
+Input mode ||| حالت ورودی
+Automatic, mouse and keyboard, or gamepad. ||| خودکار، ماوس و کیبورد، یا گیم‌پد.
+Button icons ||| آیکون دکمه‌ها
+Choose which button icons the game displays. ||| انتخاب آیکون‌های دکمه‌ای که بازی نمایش می‌دهد.
+DualSense adaptive triggers ||| تریگرهای تطبیقی DualSense
+Enable adaptive trigger effects on DualSense controllers. ||| فعال‌سازی افکت‌های تریگر تطبیقی روی کنترلرهای DualSense.
+DualSense trigger intensity ||| شدت تریگر DualSense
+Force applied by DualSense adaptive triggers. ||| نیروی اعمال‌شده توسط تریگرهای تطبیقی DualSense.
+DualSense light bar ||| نوار نور DualSense
+Follow the game or use a fixed lightbar color. ||| دنبال کردن بازی یا استفاده از رنگ ثابت نوار نور.
+DualSense USB haptics ||| هپتیک USB برای DualSense
+Send haptic audio to the USB controller. ||| ارسال صوت هپتیک به کنترلر USB.
+DualSense haptics gain ||| بهره هپتیک DualSense
+Gain applied to the controller haptics. ||| بهره اعمال‌شده روی هپتیک کنترلر.
+Frame generation pacing ||| ریتم تولید فریم
+Choose LarpCity or Streamline pacing for NVIDIA frame generation. ||| انتخاب ریتم LarpCity یا Streamline برای تولید فریم NVIDIA.
+Enable the installed multi-frame generation unlocker. ||| فعال‌سازی آنلاک‌کننده تولید چندفریمی نصب‌شده.
+Start-up advice ||| توصیه هنگام راه‌اندازی
+Check memory speed and shader heap at startup. ||| بررسی سرعت حافظه و shader heap هنگام راه‌اندازی.
+Performance panel at start (F9) ||| پنل عملکرد هنگام شروع (F9)
+Start with no panel, a small panel, or the medium panel. ||| شروع بدون پنل، با پنل کوچک یا پنل متوسط.
+Panels size ||| اندازه پنل‌ها
+Size of the performance panel. ||| اندازه پنل عملکرد.
+Panel corner ||| گوشه پنل
+Position of the performance panel. ||| موقعیت پنل عملکرد.
+Panel background ||| پس‌زمینه پنل
+Opacity of the panel background. ||| شفافیت پس‌زمینه پنل.
+Panel colour ||| رنگ پنل
+Color of the panel background. ||| رنگ پس‌زمینه پنل.
+Frame time and 1% low ||| زمان فریم و ۱٪ پایین
+Show frame time and 1% low in the small performance panel. ||| نمایش زمان فریم و ۱٪ پایین در پنل کوچک عملکرد.
+Start the game once to generate its title settings. ||| بازی را یک بار اجرا کنید تا تنظیمات عنوان آن ساخته شود.
+Could not read settings: {0} ||| خواندن تنظیمات انجام نشد: {0}
+Turn on Windows HDR first. Applies at the next launch. ||| ابتدا HDR ویندوز را روشن کنید. در اجرای بعدی اعمال می‌شود.
+Enable HDR10 ||| فعال‌سازی HDR10
+Game monitor ||| نمایشگر بازی
+Move the game window to this display after launch and use its HDR brightness values. ||| پس از اجرا، پنجره بازی را به این نمایشگر منتقل کنید و مقادیر روشنایی HDR آن را استفاده کنید.
+Peak luminance (nits) ||| روشنایی اوج (nits)
+HUD paper white (nits) ||| سفیدی کاغذی HUD (nits)
+Windows fills this value automatically. Save a value from {0} to {1} to override it. ||| ویندوز این مقدار را خودکار پر می‌کند. برای بازنویسی، مقداری از {0} تا {1} ذخیره کنید.
+Use the current display value ||| استفاده از مقدار فعلی نمایشگر
+Could not save the monitor name: {0} ||| ذخیره نام نمایشگر انجام نشد: {0}
+{0} · Windows HDR on ||| {0} · HDR ویندوز روشن
+{0} · Windows HDR on · Windows peak {1} nits ||| {0} · HDR ویندوز روشن · اوج ویندوز {1} nits
+{0} · Windows HDR on · Windows peak {1} nits · SDR white {2} nits ||| {0} · HDR ویندوز روشن · اوج ویندوز {1} nits · سفیدی SDR {2} nits
+{0} · Windows HDR on · Windows peak unavailable ||| {0} · HDR ویندوز روشن · اوج ویندوز در دسترس نیست
+{0} · Windows HDR on · Windows peak unavailable · SDR white {1} nits ||| {0} · HDR ویندوز روشن · اوج ویندوز در دسترس نیست · سفیدی SDR {1} nits
+Enter a whole number from {0} to {1}. ||| یک عدد صحیح از {0} تا {1} وارد کنید.
+Active streaming budget: {0} MB (package) ||| سهمیه استریم فعال: {0} MB (بسته)
+Active streaming budget: {0} MB (F10) ||| سهمیه استریم فعال: {0} MB (F10)
+Active streaming budget: console default ||| سهمیه استریم فعال: پیش‌فرض کنسول
+The Series S and X scripts take their frame-rate cap from options.ini. ||| اسکریپت‌های Series S و Series X سقف نرخ فریم را از options.ini می‌گیرند.
+Package streaming budget (MB) ||| سهمیه استریم بسته (MB)
+Default uses the F10 streaming budget. ||| پیش‌فرض از سهمیه استریم F10 استفاده می‌کند.
+Used when the package budget is default. Choose default to clear the F10 override. ||| وقتی سهمیه بسته پیش‌فرض باشد استفاده می‌شود. برای پاک کردن بازنویسی F10، پیش‌فرض را انتخاب کنید.
+The F10 streaming budget changed. Reopen settings. ||| سهمیه استریم F10 تغییر کرد. تنظیمات را دوباره باز کنید.
+The installed launch.ps1 sets LARP_{0} to {1}. ||| launch.ps1 نصب‌شده، LARP_{0} را روی {1} تنظیم می‌کند.
+GPU memory budget (MiB) ||| سهمیه حافظه GPU (MiB)
+1 to 1048576. Leave blank for the system budget. ||| از 1 تا 1048576. برای سهمیه سیستم خالی بگذارید.
+Saved. ||| ذخیره شد.
+The saved game monitor ||| نمایشگر ذخیره‌شده بازی
+{0} (runner default) ||| {0} (پیش‌فرض رانر)
+{0} is unavailable. Using {1} until it reconnects. ||| {0} در دسترس نیست. تا اتصال مجدد از {1} استفاده می‌شود.
+LarpCity v1.3.0 falls back to SDR while Windows HDR is off on its first output ({0}). ||| LarpCity v1.3.0 وقتی HDR ویندوز روی خروجی اول ({0}) خاموش است به SDR برمی‌گردد.
+Larp (shader heap) ||| Larp (shader heap)
+Apply assigns larp.exe to “{0}” and changes the heap for every application using that profile. ||| اعمال، larp.exe را به «{0}» اختصاص می‌دهد و heap را برای همه برنامه‌هایی که از آن پروفایل استفاده می‌کنند تغییر می‌دهد.
+NVIDIA profile “{0}”. Changes apply to every application using this profile. ||| پروفایل NVIDIA «{0}». تغییرات روی همه برنامه‌هایی که از این پروفایل استفاده می‌کنند اعمال می‌شود.
+Apply updates both “{0}” and “{1}”. Changes apply to every application using either profile. ||| اعمال هر دو «{0}» و «{1}» را به‌روز می‌کند. تغییرات روی همه برنامه‌هایی که از هر یک از این پروفایل‌ها استفاده می‌کنند اعمال می‌شود.
+Move forward / Gas ||| حرکت به جلو / گاز
+Move backward / Brake ||| حرکت به عقب / ترمز
+Move left / Steer left ||| حرکت به چپ / فرمان به چپ
+Move right / Steer right ||| حرکت به راست / فرمان به راست
+Jump / Confirm (A) ||| پرش / تأیید (A)
+Melee (X) ||| ضربه نزدیک (X)
+Crouch / Back (B) ||| خم شدن / بازگشت (B)
+Enter / Hijack (Y) ||| ورود / ربودن (Y)
+Interact (D-pad Right) ||| تعامل (D-pad Right)
+Weapon wheel (LB) ||| چرخ سلاح (LB)
+Cover / Next inventory (RB) ||| پوشش / موجودی بعدی (RB)
+Sprint / Horn (LS) ||| دویدن / بوق (LS)
+Look behind (RS) ||| نگاه به عقب (RS)
+Focus / Special (LS+RS) ||| تمرکز / ویژه (LS+RS)
+Pause / Menu (Start) ||| مکث / منو (Start)
+Camera / View (Back) ||| دوربین / نما (Back)
+D-pad Up (Phone) ||| D-pad Up (گوشی)
+Shoot fallback (RT) ||| شلیک جایگزین (RT)
+Aim fallback (LT) ||| نشانه‌گیری جایگزین (LT)
+Driving handbrake (A) ||| ترمز دستی رانندگی (A)
+Mouse -> Right stick ||| ماوس -> استیک راست
+Walk (hold) ||| راه رفتن (نگه دارید)
+Horn (in vehicle) ||| بوق (داخل وسیله نقلیه)
+Radio / vehicle menu (in vehicle) ||| رادیو / منوی وسیله نقلیه (داخل وسیله نقلیه)
+Headlights (in vehicle) ||| چراغ جلو (داخل وسیله نقلیه)
+Puzzle drag: left stick (hold) ||| کشیدن پازل: استیک چپ (نگه دارید)
+Puzzle drag: right stick (R icon) ||| کشیدن پازل: استیک راست (آیکون R)
+Aircraft: throttle up / climb ||| هواپیما: افزایش گاز / صعود
+Aircraft: throttle down / descend ||| هواپیما: کاهش گاز / فرود
+Aircraft: yaw left (X) ||| هواپیما: یاو به چپ (X)
+Aircraft: yaw right (B) ||| هواپیما: یاو به راست (B)
+Aircraft: pitch forward (nose down) ||| هواپیما: پیچ به جلو (دماغه پایین)
+Aircraft: pitch back (nose up) ||| هواپیما: پیچ به عقب (دماغه بالا)
+Aircraft: roll left ||| هواپیما: رول به چپ
+Aircraft: roll right ||| هواپیما: رول به راست
+Aircraft: fire (RB) ||| هواپیما: شلیک (RB)
+Aircraft: landing gear (L3) ||| هواپیما: چرخ‌های فرود (L3)
+Additional melee key (X) ||| کلید ضربه نزدیک اضافی (X)
+Confirm (A) ||| تأیید (A)
+Cancel (B) ||| لغو (B)
+Pause (Start) ||| مکث (Start)
+Map (Start) ||| نقشه (Start)
+Unknown controls profile. ||| پروفایل کنترل ناشناخته.
+This action accepts one key or mouse button. ||| این عمل فقط یک کلید یا یک دکمه ماوس می‌پذیرد.
+Bindings changed on disk. Reopen the settings and try again. ||| کلیدها روی دیسک تغییر کرده‌اند. تنظیمات را دوباره باز کنید و دوباره امتحان کنید.
+Enter a recognized key, record a key or mouse button, or enter none. ||| یک کلید شناخته‌شده وارد کنید، کلید یا دکمه ماوس را ضبط کنید، یا «none» را وارد کنید.
+Changes the NVIDIA driver profile for larp.exe. Windows asks for administrator access when you apply a change. ||| پروفایل درایور NVIDIA را برای larp.exe تغییر می‌دهد. هنگام اعمال تغییر، ویندوز دسترسی مدیر می‌خواهد.
+Reading NVIDIA driver profile... ||| در حال خواندن پروفایل درایور NVIDIA...
+Current: {0} MiB ||| فعلی: {0} MiB
+Current: driver default (512 MiB) ||| فعلی: پیش‌فرض درایور (512 MiB)
+Could not start LarpCity. ||| اجرای LarpCity انجام نشد.
+Choose the folder for FoxHound ||| پوشه FoxHound را انتخاب کنید
+Choose the folder with your game files and victory.exe ||| پوشه‌ای را که فایل‌های بازی و victory.exe در آن است انتخاب کنید
+Choose the new folder ||| پوشه جدید را انتخاب کنید
+{0} already exists in that folder. Remove it or pick another folder. ||| {0} از قبل در آن پوشه وجود دارد. آن را حذف کنید یا پوشه دیگری انتخاب کنید.
+Choose the new folder for FoxHound ||| پوشه جدید FoxHound را انتخاب کنید
+Close LarpCity to save controls here, or change them in the game's F10 menu. ||| برای ذخیره کنترل‌ها اینجا، LarpCity را ببندید، یا آن‌ها را از منوی F10 بازی تغییر دهید.
+The installed LarpCity version changed. Reopen settings before saving bindings. ||| نسخه نصب‌شده LarpCity تغییر کرده است. پیش از ذخیره کلیدها تنظیمات را دوباره باز کنید.
+Controls profile ||| پروفایل کنترل
+Classic PC and Modern PC apply presets. Saving a changed binding switches to Custom and keeps the other bindings. ||| PC کلاسیک و PC مدرن پیش‌تنظیم‌ها را اعمال می‌کنند. ذخیره یک کلید تغییریافته به حالت سفارشی می‌رود و سایر کلیدها حفظ می‌شوند.
+Enable mouse and keyboard ||| فعال‌سازی ماوس و کیبورد
+Mouse sensitivity ||| حساسیت ماوس
+Invert mouse Y axis ||| معکوس کردن محور Y ماوس
+Invert mouse wheel ||| معکوس کردن چرخ ماوس
+Auto-center the camera when driving ||| تنظیم خودکار مرکز دوربین هنگام رانندگی
+Keyboard driving ||| رانندگی با کیبورد
+Walking speed ||| سرعت راه رفتن
+Left-click melee ||| ضربه نزدیک با کلیک چپ
+Aim-down-sights sensitivity ||| حساسیت نشانه‌گیری
+Stick drag range ||| محدوده کشیدن استیک
+Mouse flight controls ||| کنترل پرواز با ماوس
+The control changed on disk. Reopen settings. ||| این کنترل روی دیسک تغییر کرده است. تنظیمات را دوباره باز کنید.
+Used when Input mode is Auto. ||| وقتی حالت ورودی خودکار باشد استفاده می‌شود.
+Enter {0} from {1} to {2}. ||| {0} را از {1} تا {2} وارد کنید.
+Each listed key or mouse button triggers this action. Separate alternatives with commas. ||| هر کلید یا دکمه ماوس فهرست‌شده این عمل را فعال می‌کند. گزینه‌های جایگزین را با کاما جدا کنید.
+controls.ini ({0}). {1} Enter none to clear. ||| "controls.ini ({0}). {1} برای پاک کردن، none را وارد کنید."
+Replace ||| جایگزین
+Record ||| ضبط
+Record a new binding. ||| ضبط یک کلید جدید.
+Add key ||| افزودن کلید
+Keep the current bindings and record another. ||| کلیدهای فعلی را نگه دارید و کلید دیگری ضبط کنید.
+Revert edit ||| بازگردانی ویرایش
+Restore this binding’s last saved keys. ||| آخرین کلیدهای ذخیره‌شده این کلید را بازیابی کنید.
+Unsaved binding discarded. ||| کلید ذخیره‌نشده حذف شد.
+Press a key or mouse button. Esc cancels. ||| یک کلید یا دکمه ماوس را فشار دهید. Esc لغو می‌کند.
+Press input… ||| ورودی را فشار دهید…
+HDR10 output ||| خروجی HDR10
+•  Vodka (Inside of Launch page) ||| •  Vodka (داخل صفحه Launch)
+•  Larpcity in Larp-CNF ||| •  Larpcity در Larp-CNF
+•  Original CNF in Larp-CNF ||| •  Original CNF در Larp-CNF
+•  Larp-AMD in Larp-CNF ||| •  Larp-AMD در Larp-CNF
+•  The UI will be completely changed and moved to a more modern UI. ||| •  رابط کاربری کاملاً تغییر می‌کند و به یک رابط مدرن‌تر منتقل می‌شود.
+•  Larp-dilih and Gimzzy runners will be added. ||| •  رانرهای Larp-dilih و Gimzzy اضافه خواهند شد.
+Found automatically: %LOCALAPPDATA%\larp\data\&lt;TITLE_ID&gt;\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here. ||| به‌صورت خودکار پیدا شد: %LOCALAPPDATA%\larp\data\&lt;TITLE_ID&gt;\saves. شناسه عنوان روی هر کامپیوتر متفاوت است، بنابراین لانچر آن را برای شما پیدا می‌کند. این پوشه را اینجا نمی‌توان تغییر داد.
+Show Runners Name: OFF ||| نمایش نام رانرها: خاموش
+xbs_splash.png was not found in the Game Folder. ||| xbs_splash.png در پوشه بازی پیدا نشد.
+Larpcity in Larp-CNF ||| Larpcity در Larp-CNF
+Original CNF in Larp-CNF ||| Original CNF در Larp-CNF
+Larp-AMD in Larp-CNF ||| Larp-AMD در Larp-CNF
+The UI will be completely changed and moved to a more modern UI. ||| رابط کاربری کاملاً تغییر می‌کند و به یک رابط مدرن‌تر منتقل می‌شود.
+Română ||| Română
+Install Experimental ||| نصب نسخه آزمایشی
+The latest commit of the development branch. May be unstable. ||| آخرین کامیت شاخه توسعه. ممکن است ناپایدار باشد.
+Failed to delete Darner cache: ||| حذف کش Darner انجام نشد:
+Failed to delete pipeline cache: ||| حذف کش خط لوله انجام نشد:
+Re-Save brings back the saves from before Install for: ||| Re-Save ذخیره‌های قبل از نصب را برای این بازیابی می‌کند:
+This deletes darner.exe and the whole folder ||| این کار darner.exe و کل پوشه را حذف می‌کند
+This deletes victory.exe and the whole folder ||| این کار victory.exe و کل پوشه را حذف می‌کند
+Installed: release {0} ({1}). Update to a newer release or pick another one. ||| نصب‌شده: نسخه {0} ({1}). به نسخه جدیدتر به‌روز کنید یا نسخه دیگری انتخاب کنید.
+Continue ||| ادامه
+Which runner is Modmee Character Editor for? ||| Modmee Character Editor برای کدام رانر است؟
+May not work for all runners. Known to work on Vodka, Larpcity, and Original Larp. ||| ممکن است برای همه رانرها کار نکند. روی Vodka، Larpcity و Original Larp کار می‌کند.
+Fetching latest release... ||| در حال دریافت آخرین نسخه...
+No zip asset found in latest release. ||| فایل zip در آخرین نسخه پیدا نشد.
+Fetching releases... ||| در حال دریافت نسخه‌ها...
+No releases found. ||| نسخه‌ای پیدا نشد.
+Installing... ||| در حال نصب...
+Ultimate Edition and Vice City Pack added in your game. ||| Ultimate Edition و Vice City Pack به بازی شما اضافه شد.
+Adds the Ultimate Edition and Vice City Pack store ids to Vodka's launch options (LARP_OWNED). ||| شناسه‌های فروشگاه Ultimate Edition و Vice City Pack را به گزینه‌های اجرای Vodka (LARP_OWNED) اضافه می‌کند.
+Turned off while VarIable Weather Everywhere is installed for Vodka (Mods page). ||| وقتی VarIable Weather Everywhere برای Vodka نصب است (صفحه Mods) خاموش می‌شود.
+Skip intro ||| رد کردن مقدمه
+Series S ||| Series S
+Series X ||| Series X
+The game picture will show here after the Quick Play setup. ||| تصویر بازی پس از راه‌اندازی Quick Play اینجا نمایش داده می‌شود.
+Runner default ||| پیش‌فرض رانر
+F10 streaming budget (MB) ||| سهمیه استریم F10 (MB)
+ready ||| آماده
+Downloading... ||| در حال دانلود...
+Pick a release. Its commit is downloaded and built. Pre-releases are included. ||| یک نسخه انتخاب کنید. کامیت آن دانلود و ساخته می‌شود. پیش‌انتشارها هم شامل می‌شوند.
+Install Source ▾ ||| منبع نصب ▾
+Update Source ▾ ||| منبع به‌روزرسانی ▾
+Gimzzy - Based from Larp ||| Gimzzy - بر پایه Larp
+Resolution the game starts with ||| وضوحی که بازی با آن شروع می‌شود
+Truekeys-Only for ||| فقط برای Truekeys
+Update Release ▾ ||| به‌روزرسانی نسخه ▾
+(pre-release) ||| (پیش‌انتشار)
+New release available ||| نسخه جدید موجود است
+Move folder… ||| انتقال پوشه…
+Move… ||| انتقال…
+Open saves folder ||| باز کردن پوشه ذخیره‌ها
+Use the launcher's own folder ||| استفاده از پوشه خود لانچر
+Open saves and mods folder ||| باز کردن پوشه ذخیره‌ها و مودها
+Use another saves folder… ||| استفاده از پوشه ذخیره دیگر…
+Move saves, cache and mods… ||| انتقال ذخیره‌ها، کش و مودها…
+Reset saves folder ||| بازنشانی پوشه ذخیره‌ها
+Using your copy ||| در حال استفاده از نسخه شما
+Your copy is no longer there ||| نسخه شما دیگر آنجا نیست
+Installed in ||| نصب‌شده در
+Source downloaded, not built ||| منبع دانلود شد، ساخته نشد
+Already have it? ||| از قبل دارید؟
+Use the copy on your PC instead of downloading it again. ||| به‌جای دانلود دوباره، از نسخه موجود روی PC خود استفاده کنید.
+Find it for me ||| برای من پیدا کن
+Open ||| باز کردن
+Manage ||| مدیریت
+Use a different copy… ||| استفاده از نسخه دیگر…
+Search this PC… ||| جستجو در این PC…
+Stop using this copy ||| توقف استفاده از این نسخه
+Searching your drives… ||| در حال جستجوی درایوهای شما…
+In use ||| در حال استفاده
+Use this ||| استفاده از این
+Searching ||| در حال جستجو
+Best ||| بهترین
+Take this folder off the list. Nothing is deleted. ||| این پوشه را از فهرست حذف کنید. چیزی پاک نمی‌شود.
+Choose a saves folder, a runner's data folder, or the runner folder ||| یک پوشه ذخیره، پوشه داده رانر یا پوشه خود رانر را انتخاب کنید
+Open release page ||| باز کردن صفحه نسخه
+Available ||| موجود
+All ||| همه
+Security ||| امنیت
+Improved ||| بهبود‌یافته
+Changed ||| تغییریافته
+Refactored ||| بازسازی‌شده
+Fixed ||| رفع‌شده
+Removed ||| حذف‌شده
+This page is outside the launcher and opens in your web browser: ||| این صفحه خارج از لانچر است و در مرورگر وب شما باز می‌شود:
+Open it? ||| باز شود؟
+Open in browser ||| باز کردن در مرورگر
+Unverified download ||| دانلود تأیید‌نشده
+That .exe is a 32-bit program, not the game. In Settings, select game_scarlett_master.exe inside the Game Folder. ||| این فایل .exe یک برنامه 32 بیتی است، نه خود بازی. در تنظیمات، game_scarlett_master.exe را داخل پوشه بازی انتخاب کنید.
+Game Exe is the launcher or a runner, not the game. In Settings, select the game's own .exe (usually game_scarlett_master.exe). ||| Game Exe لانچر یا یک رانر است، نه خود بازی. در تنظیمات، فایل .exe خود بازی (معمولاً game_scarlett_master.exe) را انتخاب کنید.
+The runner does not recognise this game file ||| رانر این فایل بازی را نمی‌شناسد
+In Settings, set Game Exe to game_scarlett_master.exe from your own game dump. A patched or modded exe, a different game version, or the launcher's own exe will not work. If it is the right file, update the runner's source and build it again. ||| در تنظیمات، Game Exe را روی game_scarlett_master.exe از نسخه بازی خودتان تنظیم کنید. فایل exe وصله‌شده یا مودشده، نسخه متفاوت بازی یا exe خود لانچر کار نمی‌کنند. اگر فایل درست است، منبع رانر را به‌روز کنید و دوباره بسازید.
+The game ran on the wrong graphics card or out of video memory ||| بازی روی کارت گرافیک اشتباه یا با کمبود حافظه تصویری اجرا شد
+Replacement shaders are missing ||| شیدرهای جایگزین موجود نیستند
+The runner's files are incomplete. Install it again, or build it again, and keep the shader-replace folder next to its exe. ||| فایل‌های رانر ناقص است. آن را دوباره نصب یا بیلد کنید و پوشه shader-replace را کنار exe آن نگه دارید.
+This graphics card or driver is not supported ||| این کارت گرافیک یا درایور پشتیبانی نمی‌شود
+The Direct3D runtime is too old ||| runtime مربوط به Direct3D خیلی قدیمی است
+The graphics driver reset (device removed) ||| درایور گرافیک بازنشانی شد (دستگاه حذف شد)
+NVIDIA: raise the driver's shader heap (Vodka: Runtime, then NVIDIA profile; LarpCity: Game Settings, Shader Heap). Use Series S on cards with 12 GB or less, update the graphics driver, and remove overclocks and undervolts. ||| NVIDIA: shader heap درایور را افزایش دهید (Vodka: Runtime، سپس پروفایل NVIDIA؛ LarpCity: Game Settings، Shader Heap). روی کارت‌های 12 گیگابایت یا کمتر از Series S استفاده کنید، درایور گرافیک را به‌روز کنید و اورکلاک و آندروولت‌ها را حذف کنید.
+The AMD graphics driver crashed ||| درایور گرافیک AMD کرش کرد
+Update the AMD driver and the runner, then delete the runner's shader cache (Settings, Storage) and start again. ||| درایور AMD و رانر را به‌روز کنید، سپس کش شیدر رانر را حذف کنید (Settings، Storage) و دوباره شروع کنید.
+The game crashed (access violation) ||| بازی کرش کرد (access violation)
+Update the runner, turn off mods, remove CPU and graphics overclocks, and try Series S. If it keeps happening, send the runner's crashes.log to the runner's project. ||| رانر را به‌روز کنید، مودها را خاموش کنید، اورکلاک CPU و گرافیک را حذف کنید و Series S را امتحان کنید. اگر دوباره رخ داد، فایل crashes.log رانر را به پروژه رانر بفرستید.
+This processor is missing an instruction the runner uses ||| این پردازنده دستوری را که رانر استفاده می‌کند ندارد
+The CPU needs AVX2. If you built the runner yourself, clear any RUSTFLAGS target-cpu=native setting and build it again. ||| CPU به AVX2 نیاز دارد. اگر رانر را خودتان ساخته‌اید، هر تنظیم RUSTFLAGS target-cpu=native را پاک کنید و دوباره بسازید.
+Installed {0} to {1}. ||| {0} در {1} نصب شد.
+Removed from {0}. ||| از {0} حذف شد.
+No {0} in {1}. ||| {0} در {1} وجود ندارد.
+Delete FasterMP from {0}? ||| FasterMP از {0} حذف شود؟
+Delete VarIable Weather Everywhere from {0}? Its VarIableWeather.ini settings are deleted too. ||| VarIable Weather Everywhere از {0} حذف شود؟ تنظیمات VarIableWeather.ini آن هم حذف می‌شود.
+New Setup: {0} ||| راه‌اندازی جدید: {0}
+Runner: {0}. Check Update, then Play Series S or Series X. ||| رانر: {0}. ابتدا Check Update را بزنید، سپس Play Series S یا Series X.
+Install latest release ({0}) ||| نصب آخرین نسخه ({0})
+Reinstall latest release ({0}) ||| نصب مجدد آخرین نسخه ({0})
+Release {0} is installed, but Launch Game starts the build from source. Install a release to use it again. ||| نسخه {0} نصب است، اما Launch Game بیلد ساخته‌شده از منبع را اجرا می‌کند. برای استفاده دوباره، یک نسخه نصب کنید.
+Choose a {0} release to download: ||| یک نسخه {0} برای دانلود انتخاب کنید:
+{n0} of {n1} ||| {n0} از {n1}
+{n0} of {n1} components ||| {n0} از {n1} جزء
+Use Pre-Settings ||| استفاده از Pre-Settings
+Sets the runtime files, Ultimate Edition, launch options and game settings for an AMD or NVIDIA card. ||| فایل‌های runtime، Ultimate Edition، گزینه‌های اجرا و تنظیمات بازی را برای کارت AMD یا NVIDIA تنظیم می‌کند.
+The newest release whose tag starts with v. ||| جدیدترین نسخه‌ای که تگ آن با v شروع می‌شود.
+Pick any release whose tag starts with v, from the list. ||| از فهرست، هر نسخه‌ای را که تگ آن با v شروع می‌شود انتخاب کنید.
+The game's F10 menu: picture, upscaling, latency, ray tracing and the rest. ||| منوی F10 بازی: تصویر، افزایش وضوح، تأخیر، ray tracing و بقیه.
+Hide this notice ||| پنهان کردن این اعلان
+Found automatically: %LOCALAPPDATA%\larp-more-better\data\<TITLE_ID>\saves. The folder cannot be changed here. ||| به‌صورت خودکار پیدا شد: %LOCALAPPDATA%\larp-more-better\data\<TITLE_ID>\saves. این پوشه را اینجا نمی‌توان تغییر داد.
+Larp More Better Save folder ||| پوشه ذخیره Larp More Better
+Installs worldsmith.dll into the runners you choose: Darner, VIctory - Bogdy, Vodka, Vodka-RDNA, Community CNF-Larp and Larp-AMD. Original CNF is not included. Note: For Vodka and Vodka-RDNA, the mod only loads when started from AmericasLauncher. ||| worldsmith.dll را در رانرهایی که انتخاب می‌کنید نصب می‌کند: Darner، VIctory - Bogdy، Vodka، Vodka-RDNA، Community CNF-Larp و Larp-AMD. Original CNF شامل نمی‌شود. توجه: برای Vodka و Vodka-RDNA، مود فقط وقتی بارگذاری می‌شود که از AmericasLauncher اجرا شود.
+Trading mod ||| مود معاملات
+This About section explains what Leonida Exchange is and what its buttons do. It is a trading mod for the game; Install adds it to the runner you choose, Update moves installed copies to the newest release, and Delete removes it again. GitHub opens the project page with its source, release notes and bug reports, so you can read what the mod changes before you install it. ||| این بخش About توضیح می‌دهد Leonida Exchange چیست و دکمه‌هایش چه کاری انجام می‌دهند. این یک مود معاملاتی برای بازی است: Install آن را به رانر انتخاب‌شده اضافه می‌کند، Update نسخه‌های نصب‌شده را به جدیدترین نسخه می‌برد و Delete آن را دوباره حذف می‌کند. GitHub صفحه پروژه را با سورس، یادداشت‌های انتشار و گزارش باگ‌ها باز می‌کند تا پیش از نصب بتوانید ببینید مود چه چیزی را تغییر می‌دهد.
+Installs Leonida Exchange 1.1.0 (VISE 0.6.0) into the runner you choose: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (Community) or Larp-AMD. Needs game build 1.0.2.1. The author's compatibility list does not include VIctory - Bogdy, so it is not tested there. Close the game before you install or delete. ||| Leonida Exchange 1.1.0 (VISE 0.6.0) را در رانر انتخاب‌شده نصب می‌کند: Vodka، Vodka-RDNA، Project-Kovak، VIctory - Bogdy، Larpcity (Community) یا Larp-AMD. به بیلد بازی 1.0.2.1 نیاز دارد. فهرست سازگاری نویسنده شامل VIctory - Bogdy نیست، بنابراین آنجا تست نشده است. پیش از نصب یا حذف، بازی را ببندید.
+Delete removes only the files the launcher installed and restores the files it replaced. Your saves and LeonidaExchange.history are kept. ||| Delete فقط فایل‌هایی را که لانچر نصب کرده حذف می‌کند و فایل‌هایی را که جایگزین کرده بازمی‌گرداند. ذخیره‌ها و LeonidaExchange.history شما نگه داشته می‌شوند.
+Truekeys does not work in some missions and may prevent you from completing them. Mod makers are working on these issues. ||| Truekeys در برخی ماموریت‌ها کار نمی‌کند و ممکن است مانع تکمیل آن‌ها شود. سازندگان مود روی این مشکلات کار می‌کنند.
+Menyoo may trigger a virus warning as a false positive. If you cannot download it, try another mod. Mod makers are working on this issue. ||| Menyoo ممکن است به‌اشتباه هشدار ویروس ایجاد کند. اگر نمی‌توانید آن را دانلود کنید، مود دیگری را امتحان کنید. سازندگان مود روی این مشکل کار می‌کنند.
+Add a mod: a zip, a .dll or a .asi ||| افزودن مود: یک zip، یک .dll یا یک .asi
+VIctory - Bogdy Mods Folder ||| پوشه مودهای VIctory - Bogdy
+A zip keeps its own layout: a mods folder inside it goes here, anything else goes beside victory-amd.exe. A .dll goes here, a .asi goes beside the game. The data folder is never written by a mod. ||| یک zip ساختار خودش را حفظ می‌کند: اگر داخل آن پوشه mods باشد، اینجا قرار می‌گیرد؛ هر چیز دیگر کنار victory-amd.exe می‌رود. یک .dll اینجا می‌رود و یک .asi کنار بازی. پوشه داده هرگز توسط مود نوشته نمی‌شود.
+Launcher settings ||| تنظیمات لانچر
+The version you have, when the launcher looks for a new one, where the game is, and the launch options of each runner. ||| نسخه‌ای که دارید، زمانی که لانچر نسخه جدید را جستجو می‌کند، محل بازی و گزینه‌های اجرای هر رانر.
+When on, the launcher opens filling the screen every time it starts. Turn it off to open it in a normal window. ||| وقتی روشن باشد، لانچر هر بار که شروع می‌شود تمام صفحه باز می‌شود. برای باز شدن در پنجره معمولی خاموشش کنید.
+%LocalAppData%\larp\cache ||| %LocalAppData%\larp\cache
+(on a controller, hold ||| (روی کنترلر، نگه دارید
+, then press ||| ، سپس فشار دهید
+. Install asks which runners to put it in. Only runners that are already installed can be picked. The installer is VISE's own Install-VISE.cmd, from the newest VISE release, and it keeps your vise.ini and settings. ||| . Install می‌پرسد آن را در کدام رانرها قرار دهد. فقط رانرهای نصب‌شده قابل انتخاب‌اند. نصب‌کننده، Install-VISE.cmd خود VISE از جدیدترین نسخه VISE است و vise.ini و تنظیمات شما را نگه می‌دارد.
+; if F7 clashes with another mod, change open_key in menyooStuff\menyooConfig.ini. ||| ; اگر F7 با مود دیگری تداخل داشت، open_key را در menyooStuff\menyooConfig.ini تغییر دهید.
+Americas Launcher ||| Americas Launcher
+Build commit ||| کامیت بیلد
+CNF ||| CNF
+Català ||| Català
+Character editor: change your character's looks in the game, such as body, face and outfit. Install asks which runner it is for. Open the editor in the game with ||| ویرایشگر شخصیت: ظاهر شخصیت خود را در بازی تغییر دهید، مانند بدن، چهره و لباس. Install می‌پرسد این برای کدام رانر است. ویرایشگر را در بازی با
+Checks whether a newer release is available. ||| بررسی می‌کند آیا نسخه جدیدتری موجود است.
+Console ||| کنسول
+Copy ||| کپی
+D-pad Right ||| دکمهٔ جهت راست
+DLSS ||| dlss
+Darner ||| Darner
+Delete removes VISE files from the runners. Mods that use VISE (Custom Radio, Leonida Exchange, Ober Driver, Portwatch mods) stop working until VISE is installed again. ||| Delete فایل‌های VISE را از رانرها حذف می‌کند. مودهایی که از VISE استفاده می‌کنند (Custom Radio، Leonida Exchange، Ober Driver، مودهای Portwatch) تا زمانی که VISE دوباره نصب نشود کار نمی‌کنند.
+Deutsch ||| Deutsch
+Do not use it together with another keyboard and mouse mod (for example Truekeys). They change the same controls and fight. ||| همراه با مود کیبورد و ماوس دیگر استفاده نکنید (برای مثال Truekeys). آن‌ها کنترل‌های یکسان را تغییر می‌دهند و با هم تداخل دارند.
+Download the runtime files next to the game exe. ||| فایل‌های runtime را کنار exe بازی دانلود کنید.
+English ||| English
+Español ||| Español
+For Darner, enable mods when asked during install. You can also change Load mods under Game Settings → Other settings → Tools. ||| برای Darner، هنگام نصب در صورت پرسیده شدن، مودها را فعال کنید. همچنین می‌توانید Load mods را در Game Settings → Other settings → Tools تغییر دهید.
+Français ||| Français
+Galego ||| Galego
+Game Extension ||| افزونه بازی
+Game folder ||| پوشهٔ بازی
+Game settings ||| تنظیمات بازی
+Gimzzy ||| gimzzy
+High-End-PC ||| High-End-PC
+In-game GPS routing and minimap zoom ||| مسیریابی GPS داخل بازی و زوم نقشه کوچک
+Insert ||| Insert
+Italiano ||| Italiano
+JF PC Native Controls ||| JF PC Native Controls
+Kerosene ||| Kerosene
+Kerosene is a gameplay mod that adds an in-game menu of gameplay tools to the runners it supports. Install asks which runner it is for, and Update moves installed copies to the newest release. Open its menu in the game with ||| Kerosene یک مود گیم‌پلی است که منوی ابزارهای گیم‌پلی را به رانرهای پشتیبانی‌شده اضافه می‌کند. Install می‌پرسد این برای کدام رانر است و Update نسخه‌های نصب‌شده را به جدیدترین نسخه می‌برد. منوی آن را در بازی با
+Keybind settings ||| تنظیمات کلیدها
+LMB ||| LMB
+Larp Based ||| بر پایه Larp
+Larp More Better ||| Larp More Better
+Larp More Better Mods Folder ||| پوشه مودهای Larp More Better
+Larpcity ||| Larpcity
+Launch with Series S or Series X, get the runtime files, install or update. ||| با Series S یا Series X اجرا کنید، فایل‌های runtime را دریافت کنید، نصب یا به‌روزرسانی کنید.
+Leonida Exchange ||| Leonida Exchange
+Leonida Exchange is a trading mod for the game. Install adds it to the runner you choose, Update moves installed copies to the newest release, and Delete removes it again. GitHub opens the project page with its source, release notes and bug reports. ||| Leonida Exchange یک مود معاملاتی برای بازی است. Install آن را به رانر انتخاب‌شده اضافه می‌کند، Update نسخه‌های نصب‌شده را به جدیدترین نسخه می‌برد و Delete آن را دوباره حذف می‌کند. GitHub صفحه پروژه را با سورس، یادداشت‌های انتشار و گزارش باگ‌ها باز می‌کند.
+Linux ||| Linux
+Menyoo DX12 ||| Menyoo DX12
+MiniXS ||| minixs
+Mods for VIctory and the larp runners ||| مودهای VIctory و رانرهای larp
+Native keyboard and mouse ||| کیبورد و ماوس بومی
+Native keyboard and mouse for the game. Keys and mouse buttons go to the game's own actions, so each action can have its own key, the on-screen prompts show that key, and the mouse turns the camera 1:1. Also: steering with the mouse in vehicles, a touchscreen phone you tap with the mouse, and mouse minigames such as the gym, pool and fishing. ||| کیبورد و ماوس بومی برای بازی. کلیدها و دکمه‌های ماوس به اکشن‌های خود بازی می‌روند، بنابراین هر اکشن می‌تواند کلید اختصاصی داشته باشد، نشانه‌های روی صفحه همان کلید را نشان می‌دهند و ماوس دوربین را ۱:۱ می‌چرخاند. همچنین: فرمان با ماوس در وسایل نقلیه، گوشی لمسی که با ماوس لمس می‌کنید، و مینی‌بازی‌های ماوسی مانند باشگاه، پول و ماهیگیری.
+Nederlands ||| Nederlands
+Ober Driver ||| Ober Driver
+Ober Driver is a VISE script. Vise Mod must be installed in the runner first. ||| Ober Driver یک اسکریپت VISE است. ابتدا باید Vise Mod در رانر نصب شده باشد.
+Ober Driver is a ride-hailing job on the phone. Start a shift in its Ober Driver app, take or decline ride offers with a pickup and a destination, and drive fares in almost any vehicle. Fares wait outside or come out of the door, find their way to your car, and react to how you drive. Pay and tips go to your BuckMe account or in cash, and stats are kept per save. Install copies the scripts into each runner you choose. Check for updates compares with the newest release, and Delete removes only the Ober Driver files. ||| Ober Driver یک شغل تاکسی‌اینترنتی در گوشی است. در برنامه Ober Driver خود شیفت را شروع کنید، درخواست‌های سفر را با مبدأ و مقصد بپذیرید یا رد کنید و کرایه‌ها را با تقریباً هر وسیله نقلیه‌ای برانید. مسافران بیرون منتظر می‌مانند یا از در بیرون می‌آیند، راه خود را به ماشین شما پیدا می‌کنند و به شیوه رانندگی شما واکنش نشان می‌دهند. پرداخت و انعام به حساب BuckMe شما یا نقدی می‌رود و آمار برای هر ذخیره جداگانه نگه داشته می‌شود. Install اسکریپت‌ها را در هر رانر انتخاب‌شده کپی می‌کند. Check for updates با جدیدترین نسخه مقایسه می‌کند و Delete فقط فایل‌های Ober Driver را حذف می‌کند.
+Open settings ||| باز کردن تنظیمات
+Open the Larp More Better GitHub page in your browser. ||| صفحه GitHub مربوط به Larp More Better را در مرورگر باز کنید.
+Other Runners ||| runnerهای دیگر
+PS5 Pro ||| PS5 Pro
+PandaMart ||| PandaMart
+PandaMart adds a shop to VODKA's story mode. Its phone app sells cars, homes, businesses, boats and furniture from the Pandakea catalog. Open the phone in the game to browse and buy. It works offline, in story mode only. Install copies the mod into Vodka. The first install downloads the full package; later installs and updates download only the DLL. ||| PandaMart یک فروشگاه به حالت داستانی VODKA اضافه می‌کند. برنامه گوشی آن ماشین، خانه، کسب‌وکار، قایق و مبلمان را از کاتالوگ Pandakea می‌فروشد. برای مرور و خرید، گوشی را در بازی باز کنید. فقط در حالت داستانی و به‌صورت آفلاین کار می‌کند. Install مود را در Vodka کپی می‌کند. نصب اول کل بسته را دانلود می‌کند؛ نصب‌ها و به‌روزرسانی‌های بعدی فقط DLL را دانلود می‌کنند.
+Phone Apps ||| Phone Apps
+Pick a release from the list. ||| یک نسخه را از فهرست انتخاب کنید.
+Polski ||| Polski
+Português (BR) ||| Português (BR)
+Press ||| فشار دهید
+Remove JF PC Native Controls ||| حذف JF PC Native Controls
+Remove Ober Driver from the runners ||| حذف Ober Driver از رانرها
+Remove VISE from the runners ||| حذف VISE از رانرها
+Remove the ViceX files (only the ones ViceX added) ||| حذف فایل‌های ViceX (فقط فایل‌هایی که ViceX اضافه کرده)
+Remove x3GPS.dll (only the copy the launcher made) ||| حذف x3GPS.dll (فقط نسخه‌ای که لانچر ساخته)
+Ride-hailing job ||| شغل تاکسی‌اینترنتی
+Runner ||| اجراکننده
+Shop mod ||| مود فروشگاه
+Steam ||| Steam
+SumoNoir Achievements ||| SumoNoir Achievements
+The game's graphics options (resolution, frame rate, upscaler and more). ||| گزینه‌های گرافیکی بازی (وضوح، نرخ فریم، افزایش‌دهنده وضوح و موارد دیگر).
+The mods folder of Larp More Better (%LOCALAPPDATA%\larp-more-better\mods). Shown once Larp More Better is installed. The folder cannot be changed here. ||| پوشه مودهای Larp More Better (%LOCALAPPDATA%\larp-more-better\mods). پس از نصب Larp More Better نمایش داده می‌شود. این پوشه را اینجا نمی‌توان تغییر داد.
+The newest release. ||| جدیدترین نسخه.
+Trainer and Online Co-Op menu for DirectX 12 runners. Spawn vehicles and characters, change player and world options, and play together online in co-op sessions. Install asks which runner it is for. Open it in the game with ||| منوی Trainer و Online Co-Op برای رانرهای DirectX 12. وسیله نقلیه و شخصیت بسازید، گزینه‌های بازیکن و دنیا را تغییر دهید و به‌صورت آنلاین در جلسات co-op بازی کنید. Install می‌پرسد این برای کدام رانر است. آن را در بازی با
+Trainer menu and script loader ||| منوی Trainer و بارگذار اسکریپت
+Trainers ||| Trainerها
+Update now ||| همین حالا به‌روزرسانی کن
+VIctory - Bogdy ||| VIctory - Bogdy
+Version: - ||| نسخه: -
+ViceX ||| ViceX
+ViceX is a mod pack from the DracoZs/ViceX project that adds its own mods to the game. Install copies its mods folder into the runner you choose: Vodka, Vodka-RDNA, Larpcity, Larp More Better or Darner. Check for updates compares your copy with the newest vX.Y.Z release, and the trash button removes only the files the launcher copied. Key: ||| ViceX یک بسته مود از پروژه DracoZs/ViceX است که مودهای خود را به بازی اضافه می‌کند. Install پوشه mods آن را در رانر انتخاب‌شده کپی می‌کند: Vodka، Vodka-RDNA، Larpcity، Larp More Better یا Darner. Check for updates نسخه شما را با جدیدترین نسخه vX.Y.Z مقایسه می‌کند و دکمه سطل زباله فقط فایل‌هایی را که لانچر کپی کرده حذف می‌کند. کلید:
+Vise Mod ||| Vise Mod
+Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod همان افزونه اسکریپتی است که منوی Trainer، اسکریپت‌های Luau و بسیاری از مودها روی آن اجرا می‌شوند. منوی Trainer را در بازی با
+Vodka ||| vodka
+Windows-AMD ||| Windows-AMD
+Windows-Arc ||| Windows-Arc
+Windows-Nvidia ||| Windows-Nvidia
+World Smith Trainer VI adds a trainer menu you open from inside the game, with options you switch on while you play. Install downloads worldsmith.dll and copies it into each runner you choose. Only runners that are installed are offered. Restart the game, then press ||| World Smith Trainer VI یک منوی Trainer اضافه می‌کند که از داخل بازی باز می‌کنید، با گزینه‌هایی که هنگام بازی روشن می‌کنید. Install، worldsmith.dll را دانلود و در هر رانر انتخاب‌شده کپی می‌کند. فقط رانرهای نصب‌شده پیشنهاد می‌شوند. بازی را دوباره راه‌اندازی کنید، سپس فشار دهید
+for Darner, and ||| برای Darner، و
+for ReVIctory. ||| برای ReVIctory.
+for Vodka, Larpcity, Larp More Better, Larp-AMD, MiniXS, Gimzzy and Original CNF, ||| برای Vodka، Larpcity، Larp More Better، Larp-AMD، MiniXS، Gimzzy و Original CNF،
+opens and closes its menu. Works on game build 1.0.2.1 only. ||| منوی آن را باز و بسته می‌کند. فقط روی بیلد بازی 1.0.2.1 کار می‌کند.
+while you play to open the key menu. Click a key, then press the new one. Keybind settings opens native-bindings.ini, where the keys are kept. ||| هنگام بازی برای باز کردن منوی کلیدها. روی یک کلید کلیک کنید، سپس کلید جدید را فشار دهید. تنظیمات کلیدها فایل native-bindings.ini را باز می‌کند که کلیدها در آن ذخیره می‌شوند.
+x3GPS ||| x3GPS
+x3GPS improves the in-game GPS. Its route takes sensible roads, including wrong-way roads, and heads for the better side of the pin. It plans by shortest distance rather than quickest, and lets you set the minimap zoom. Key: ||| x3GPS، GPS داخل بازی را بهبود می‌دهد. مسیر آن از جاده‌های منطقی عبور می‌کند، از جمله جاده‌های یک‌طرفه در جهت مخالف، و به سمت طرف بهتر پین می‌رود. مسیر را بر اساس کوتاه‌ترین فاصله محاسبه می‌کند نه سریع‌ترین، و به شما اجازه می‌دهد زوم نقشه کوچک را تنظیم کنید. کلید:
+Add JF PC Native Controls to which runner? ||| JF PC Native Controls را به کدام رانر اضافه کنیم؟
+Adds the Ultimate Edition and Vice City Pack store ids to the launch options ( ||| شناسه‌های فروشگاه Ultimate Edition و Vice City Pack را به گزینه‌های اجرا اضافه می‌کند (
+Auto Save cannot replace a shared saves folder. ||| ذخیره خودکار نمی‌تواند پوشه ذخیره اشتراکی را جایگزین کند.
+Automatic backup: ||| پشتیبان‌گیری خودکار:
+CNF-Larp was copied to ||| CNF-Larp به این مسیر کپی شد
+Check failed: ||| بررسی انجام نشد:
+Check the Custom Runner URL and source folder ||| آدرس URL رانر سفارشی و پوشه منبع را بررسی کنید
+Checks the newest VIctory - Bogdy release against the installed one. Nothing is downloaded. ||| جدیدترین نسخه VIctory - Bogdy را با نسخه نصب‌شده مقایسه می‌کند. چیزی دانلود نمی‌شود.
+Choose a VIctory - Bogdy mod ||| یک مود VIctory - Bogdy انتخاب کنید
+Choose a VIctory - Bogdy release to install: ||| یک نسخه VIctory - Bogdy برای نصب انتخاب کنید:
+Choose a release to install. ||| یک نسخه برای نصب انتخاب کنید.
+Choose a release: ||| یک نسخه انتخاب کنید:
+Choose the saves folder ||| پوشه ذخیره‌ها را انتخاب کنید
+Choose your graphics card. The runtime files, launch options and game settings are set for it. ||| کارت گرافیک خود را انتخاب کنید. فایل‌های runtime، گزینه‌های اجرا و تنظیمات بازی برای آن تنظیم می‌شوند.
+Close any running game and wait for save or folder operations to finish before restoring. ||| هر بازی در حال اجرا را ببندید و پیش از بازیابی منتظر پایان عملیات ذخیره یا پوشه بمانید.
+Close any running game and wait for save or folder operations to finish first. ||| ابتدا هر بازی در حال اجرا را ببندید و منتظر پایان عملیات ذخیره یا پوشه بمانید.
+Close the game first, then install JF PC Native Controls. ||| ابتدا بازی را ببندید، سپس JF PC Native Controls را نصب کنید.
+Close the game first, then install PandaMart. ||| ابتدا بازی را ببندید، سپس PandaMart را نصب کنید.
+Close the game first, then remove JF PC Native Controls. ||| ابتدا بازی را ببندید، سپس JF PC Native Controls را حذف کنید.
+Close the game first, then remove PandaMart. ||| ابتدا بازی را ببندید، سپس PandaMart را حذف کنید.
+Cool Start failed: ||| Cool Start انجام نشد:
+Could not check for updates. See the log. ||| بررسی به‌روزرسانی‌ها انجام نشد. لاگ را ببینید.
+Could not check the release page: ||| بررسی صفحه نسخه انجام نشد:
+Could not delete darner.exe: ||| حذف darner.exe انجام نشد:
+Could not delete everything about ReVIctory: ||| حذف همه چیز مربوط به ReVIctory انجام نشد:
+Could not delete everything about darner: ||| حذف همه چیز مربوط به darner انجام نشد:
+Could not delete everything: ||| حذف همه چیز انجام نشد:
+Could not delete victory.exe: ||| حذف victory.exe انجام نشد:
+Could not determine the Vodka data folder. Check LARP_DATA_DIR in Launch Options. ||| پوشه داده Vodka تعیین نشد. LARP_DATA_DIR را در Launch Options بررسی کنید.
+Could not download Custom Radio with Vise Mod: ||| دانلود Custom Radio with Vise Mod انجام نشد:
+Could not download Kerosene: ||| دانلود Kerosene انجام نشد:
+Could not download Menyoo DX12: ||| دانلود Menyoo DX12 انجام نشد:
+Could not find the Vodka data folder. Check LARP_DATA_DIR in Launch Options. ||| پوشه داده Vodka پیدا نشد. LARP_DATA_DIR را در Launch Options بررسی کنید.
+Could not get the Custom Radio with Vise Mod installer to remove it: ||| نصب‌کننده Custom Radio with Vise Mod برای حذف آن دریافت نشد:
+Could not install SumoNoir Achievements: ||| نصب SumoNoir Achievements انجام نشد:
+Could not install World Smith Trainer VI: ||| نصب World Smith Trainer VI انجام نشد:
+Could not load the other releases from the release page: ||| بارگذاری نسخه‌های دیگر از صفحه نسخه انجام نشد:
+Could not load the saves list: ||| بارگذاری فهرست ذخیره‌ها انجام نشد:
+Could not move CNF-Larp: ||| انتقال CNF-Larp انجام نشد:
+Could not move everything: ||| انتقال همه چیز انجام نشد:
+Could not move the MiniXS folder: ||| انتقال پوشه MiniXS انجام نشد:
+Could not move the Vodka folder: ||| انتقال پوشه Vodka انجام نشد:
+Could not move the file: ||| انتقال فایل انجام نشد:
+Could not open browser: ||| باز کردن مرورگر انجام نشد:
+Could not open native-bindings.ini: ||| باز کردن native-bindings.ini انجام نشد:
+Could not open the file: ||| باز کردن فایل انجام نشد:
+Could not open the folder: ||| باز کردن پوشه انجام نشد:
+Could not open the music folder: ||| باز کردن پوشه موسیقی انجام نشد:
+Could not open truekeys.ini: ||| باز کردن truekeys.ini انجام نشد:
+Could not read local saves: ||| خواندن ذخیره‌های محلی انجام نشد:
+Could not read settings: ||| خواندن تنظیمات انجام نشد:
+Could not read the Custom Radio with Vise Mod release page: ||| خواندن صفحه نسخه Custom Radio with Vise Mod انجام نشد:
+Could not read the Custom Radio with Vise Mod releases: ||| خواندن نسخه‌های Custom Radio with Vise Mod انجام نشد:
+Could not read the Ober Driver release page: ||| خواندن صفحه نسخه Ober Driver انجام نشد:
+Could not read the SumoNoir Achievements release page: ||| خواندن صفحه نسخه SumoNoir Achievements انجام نشد:
+Could not read the SumoNoir Achievements releases: ||| خواندن نسخه‌های SumoNoir Achievements انجام نشد:
+Could not read the VISE release page: ||| خواندن صفحه نسخه VISE انجام نشد:
+Could not read the World Smith Trainer VI release page: ||| خواندن صفحه نسخه World Smith Trainer VI انجام نشد:
+Could not read the World Smith Trainer VI releases: ||| خواندن نسخه‌های World Smith Trainer VI انجام نشد:
+Could not rename the folder to CNF-Larp: ||| تغییر نام پوشه به CNF-Larp انجام نشد:
+Could not start darner.exe: ||| اجرای darner.exe انجام نشد:
+Could not start the Custom Radio with Vise Mod installer: ||| اجرای نصب‌کننده Custom Radio with Vise Mod انجام نشد:
+Could not start the Kerosene script: ||| اجرای اسکریپت Kerosene انجام نشد:
+Could not start the Menyoo installer: ||| اجرای نصب‌کننده Menyoo انجام نشد:
+Delete Achievements.dll from: ||| حذف Achievements.dll از:
+Delete everything in the mods folder of ||| حذف همه چیز در پوشه مودهای
+Delete failed: ||| حذف انجام نشد:
+Delete worldsmith.dll from: ||| حذف worldsmith.dll از:
+Download ||| دانلود
+Download the newest Stable or Experimental source and build it. ||| جدیدترین سورس پایدار یا آزمایشی را دانلود و بیلد کنید.
+Download the runtime files for Larp More Better. "Download all" puts every file in its bin folder, next to larp.exe. ||| فایل‌های runtime مربوط به Larp More Better را دانلود کنید. "Download all" همه فایل‌ها را در پوشه bin کنار larp.exe قرار می‌دهد.
+Downloads the newest VIctory - Bogdy release and unpacks it into ||| جدیدترین نسخه VIctory - Bogdy را دانلود و در این پوشه استخراج می‌کند:
+ERROR: ||| خطا:
+Failed to delete FoxHound: ||| حذف FoxHound انجام نشد:
+First launch only: Vodka-RDNA compiles shaders on your AMD card. It can take about 10 to 25 minutes, and loads are slow, so don't close it. ||| فقط اجرای اول: Vodka-RDNA شیدرها را روی کارت AMD شما کامپایل می‌کند. ممکن است حدود ۱۰ تا ۲۵ دقیقه طول بکشد و بارگذاری‌ها کند هستند، پس آن را نبندید.
+GitHub gave no SHA-256 digest for this PandaMart download, so it cannot be checked. Install it anyway? ||| GitHub برای این دانلود PandaMart هش SHA-256 نداد، بنابراین بررسی نمی‌شود. با این حال نصب شود؟
+Input: ||| ورودی:
+Install " ||| نصب "
+Install Larp More Better first. ||| ابتدا Larp More Better را نصب کنید.
+Install VISE into the runners you pick. Runners that are not installed cannot be picked. ||| VISE را در رانرهای انتخابی نصب کنید. رانرهایی که نصب نشده‌اند قابل انتخاب نیستند.
+Install VIctory - Bogdy first (Install / Update). ||| ابتدا VIctory - Bogdy را نصب کنید (Install / Update).
+Install ViceX ||| نصب ViceX
+Install Vodka first. PandaMart goes into the mods folder beside vodka.exe. ||| ابتدا Vodka را نصب کنید. PandaMart در پوشه mods کنار vodka.exe قرار می‌گیرد.
+Install cancelled because a game, backup, or folder operation started while downloading. ||| نصب لغو شد، زیرا هنگام دانلود، یک بازی، پشتیبان‌گیری یا عملیات پوشه شروع شد.
+Install cancelled. ||| نصب لغو شد.
+Install did not finish. Check the log. ||| نصب تمام نشد. لاگ را ببینید.
+Install failed: ||| نصب انجام نشد:
+Install the Ober Driver script into the runners you pick. Runners without VISE 0.9.0 or newer cannot be picked. ||| اسکریپت Ober Driver را در رانرهای انتخابی نصب کنید. رانرهایی که VISE 0.9.0 یا جدیدتر ندارند قابل انتخاب نیستند.
+Install x3GPS ||| نصب x3GPS
+Installed (manual install). ||| نصب شد (نصب دستی).
+LARP_DATA_DIR ||| LARP_DATA_DIR
+LarpCity · ||| LarpCity ·
+Leonida Exchange could not be installed: ||| Leonida Exchange نصب نشد:
+May not work for all runners. Known to work on Vodka, Larpcity, Larp More Better, and Original Larp. ||| ممکن است برای همه رانرها کار نکند. روی Vodka، Larpcity، Larp More Better و Original Larp کار می‌کند.
+NV-Profile ||| NV-Profile
+NV-Profile did not start: ||| NV-Profile شروع نشد:
+NVIDIA driver profile ||| پروفایل درایور NVIDIA
+NVIDIA profile command timed out. ||| دستور پروفایل NVIDIA زمان آن تمام شد.
+NVIDIA profile query timed out. ||| درخواست پروفایل NVIDIA زمان آن تمام شد.
+NVIDIA profile… ||| پروفایل NVIDIA…
+NVIDIA shader heap unavailable. ||| shader heap در NVIDIA در دسترس نیست.
+New Setup: MiniXS ||| راه‌اندازی جدید: MiniXS
+No Custom Radio with Vise Mod release with ||| هیچ نسخه Custom Radio with Vise Mod با
+No ViceX release with a vX.Y.Z tag was found. ||| هیچ نسخه ViceX با تگ vX.Y.Z پیدا نشد.
+No release with a zip was found on the release page. ||| هیچ نسخه‌ای با فایل zip در صفحه نسخه پیدا نشد.
+No runner has VISE 0.9.0 or newer installed. Install VISE first (Vise Mod card). ||| هیچ رانری VISE 0.9.0 یا جدیدتر ندارد. ابتدا VISE را نصب کنید (کارت Vise Mod).
+No saves folder yet: ||| هنوز پوشه ذخیره‌ای وجود ندارد:
+No supported runner is installed yet. Install Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy first. ||| هنوز رانر پشتیبانی‌شده‌ای نصب نشده است. ابتدا Vodka، Vodka-RDNA، Larpcity، Larp More Better یا VIctory - Bogdy را نصب کنید.
+No supported runner was found on this computer. ||| هیچ رانر پشتیبانی‌شده‌ای روی این کامپیوتر پیدا نشد.
+No verified saves folder is available for the selected runners. ||| برای رانرهای انتخاب‌شده هیچ پوشه ذخیره تأییدشده‌ای موجود نیست.
+No x3GPS release with a vX.Y.Z tag was found. ||| هیچ نسخه x3GPS با تگ vX.Y.Z پیدا نشد.
+Not saved: ||| ذخیره نشد:
+Other mods in these runners still use VISE: ||| مودهای دیگر در این رانرها هنوز از VISE استفاده می‌کنند:
+Output: ||| خروجی:
+Pre-Settings did not finish: ||| Pre-Settings تمام نشد:
+PresentMon ||| PresentMon
+Re-Save failed: ||| Re-Save انجام نشد:
+Re-Saved: ||| Re-Saved:
+Remove Leonida Exchange from: ||| حذف Leonida Exchange از:
+Remove PandaMart from VODKA's mods folder? Its DLL and catalog are deleted. pandamart.ini (your settings) and your saves are kept. ||| PandaMart از پوشه mods مربوط به VODKA حذف شود؟ DLL و کاتالوگ آن حذف می‌شوند. pandamart.ini (تنظیمات شما) و ذخیره‌هایتان نگه داشته می‌شوند.
+Removed the ViceX files. ||| فایل‌های ViceX حذف شدند.
+Removed x3GPS. ||| x3GPS حذف شد.
+Restore " ||| بازیابی "
+Runtime - ||| Runtime -
+Runtime - Larp More Better ||| Runtime - Larp More Better
+SHA-256 ||| SHA-256
+Select ||| انتخاب
+Select Modmee Version ||| انتخاب نسخه Modmee
+Select Version - VIctory - Bogdy ||| انتخاب نسخه - VIctory - Bogdy
+Select version ||| انتخاب نسخه
+Set your Game Folder in the launcher settings first. ||| ابتدا Game Folder را در تنظیمات لانچر تنظیم کنید.
+Setting up Pre-Settings. Applying the NVIDIA profile… ||| در حال راه‌اندازی Pre-Settings. اعمال پروفایل NVIDIA…
+Setting up Pre-Settings. Downloading: ||| در حال راه‌اندازی Pre-Settings. در حال دانلود:
+Setting up Pre-Settings. Writing launch options… ||| در حال راه‌اندازی Pre-Settings. نوشتن گزینه‌های اجرا…
+Setup complete. Start the game once: its graphics settings are written as soon as the game creates its settings file. ||| راه‌اندازی کامل شد. بازی را یک بار اجرا کنید: تنظیمات گرافیکی آن به محض ساخته شدن فایل تنظیماتش نوشته می‌شود.
+Setup complete. You can start the game now. ||| راه‌اندازی کامل شد. اکنون می‌توانید بازی را شروع کنید.
+Shader Replace ||| Shader Replace
+Skipped ||| رد شد
+Something is still running for this runner. Wait until it has finished, or stop the game on its page. ||| چیزی برای این رانر هنوز در حال اجراست. صبر کنید تا تمام شود، یا بازی را در صفحه آن متوقف کنید.
+That runner no longer has a saves folder. ||| این رانر دیگر پوشه ذخیره ندارد.
+The Vodka folder was moved to: ||| پوشه Vodka به این مسیر منتقل شد:
+The game's settings file is not there yet. Run Configure and start the game once. ||| فایل تنظیمات بازی هنوز وجود ندارد. Configure را اجرا کنید و بازی را یک بار شروع کنید.
+The previous shared saves were kept at ||| ذخیره‌های اشتراکی قبلی در این مسیر نگه داشته شدند:
+The runtime download did not finish. Nothing else was changed. Check the log, then try again. ||| دانلود runtime تمام نشد. چیز دیگری تغییر نکرد. لاگ را ببینید و دوباره امتحان کنید.
+The same choices as the game's F10 menu. Changes are saved at once; the game reads them when it starts. ||| همان گزینه‌های منوی F10 بازی. تغییرات فوراً ذخیره می‌شوند؛ بازی هنگام شروع آن‌ها را می‌خواند.
+The save folder is gone. Start the game once, then press Refresh. ||| پوشه ذخیره از بین رفته است. بازی را یک بار شروع کنید، سپس Refresh را بزنید.
+The settings file could not be read: ||| فایل تنظیمات خوانده نشد:
+The update is ready. It installs when the running install or game has finished. ||| به‌روزرسانی آماده است. پس از پایان نصب یا بازی در حال اجرا نصب می‌شود.
+This JF PC Native Controls release has no SHA-256 list, so its download cannot be checked. Install it anyway? ||| این نسخه JF PC Native Controls فهرست SHA-256 ندارد، بنابراین دانلود آن بررسی نمی‌شود. با این حال نصب شود؟
+Ultimate Edition ||| Ultimate Edition
+Use Pre-Settings - ||| استفاده از Pre-Settings -
+Use Pre-Settings for AMD ||| استفاده از Pre-Settings برای AMD
+Use Pre-Settings for Nvidia ||| استفاده از Pre-Settings برای Nvidia
+VISE was not removed, because its installer could not be downloaded: ||| VISE حذف نشد، زیرا نصب‌کننده آن دانلود نشد:
+ViceX is not installed for any runner. ||| ViceX برای هیچ رانری نصب نشده است.
+Vodka now uses ||| Vodka اکنون از این استفاده می‌کند
+Wait until LMB has finished. ||| صبر کنید تا LMB تمام شود.
+Which runner is ViceX for? ||| ViceX برای کدام رانر است؟
+Which runner is x3GPS for? ||| x3GPS برای کدام رانر است؟
+darner.exe must be downloaded into the folder where your game files and the game's exe are ||| darner.exe باید در پوشه‌ای دانلود شود که فایل‌های بازی و exe بازی در آن قرار دارند
+native-bindings.ini is made the first time the game starts with the mod. Start the game once, close it, then press this again. ||| native-bindings.ini در اولین اجرای بازی با مود ساخته می‌شود. یک بار بازی را اجرا کنید، آن را ببندید، سپس دوباره این را بزنید.
+x3GPS is not installed for any runner. ||| x3GPS برای هیچ رانری نصب نشده است.
+Works with: Darner, Larpcity (Community), Larp More Better, Larp-AMD, Vodka, Vodka-RDNA, VIctory - Bogdy ||| با این کار می‌کند: Darner, Larpcity (جامعه), Larp More Better, Larp-AMD, Vodka, Vodka-RDNA, VIctory - Bogdy
+Works with: Vodka ||| با این کار می‌کند: Vodka
+Works with: Vodka, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS ||| با این کار می‌کند: Vodka, Larpcity (جامعه), Larp More Better, Larp-AMD, MiniXS
+Works with: Vodka, Larpcity (Community), Larp More Better, Larp-AMD, Original CNF, Gimzzy ||| با این کار می‌کند: Vodka, Larpcity (جامعه), Larp More Better, Larp-AMD, Original CNF, Gimzzy
+Works with: Vodka, Larpcity (Community), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory ||| با این کار می‌کند: Vodka, Larpcity (جامعه), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, Darner ||| با این کار می‌کند: Vodka, Vodka-RDNA, Larpcity (جامعه), Larp More Better, Darner
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy ||| با این کار می‌کند: Vodka, Vodka-RDNA, Larpcity (جامعه), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. Install adds it to each of these that is installed. Larpcity, Larp More Better and VIctory - Bogdy get their env.ini changed; your own env.ini is kept as env-old.ini and put back by Delete. ||| با این کار می‌کند: Vodka, Vodka-RDNA, Larpcity (جامعه), Larp More Better, VIctory - Bogdy. نصب آن را به هر کدام از این‌ها که نصب شده باشد اضافه می‌کند. فایل env.ini در Larpcity، Larp More Better و VIctory - Bogdy تغییر می‌کند؛ env.ini شما به‌صورت env-old.ini نگه داشته می‌شود و با حذف بازگردانده می‌شود.
+Works with: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (Community), Larp More Better, Larp-AMD, Gimzzy, MiniXS ||| با این کار می‌کند: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (جامعه), Larp More Better, Larp-AMD, Gimzzy, MiniXS
+Works with: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (Community), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory ||| با این کار می‌کند: Vodka, Vodka-RDNA, Project-Kovak, VIctory - Bogdy, Larpcity (جامعه), Larp More Better, Larp-AMD, Original CNF, Gimzzy, MiniXS, Darner, ReVIctory
+Works with: Vodka, Vodka-RDNA, VIctory - Bogdy, Larpcity (Community), Larp More Better, Larp-AMD ||| با این کار می‌کند: Vodka, Vodka-RDNA, VIctory - Bogdy, Larpcity (جامعه), Larp More Better, Larp-AMD
+Leonida Exchange: no installed runner was found to update. ||| Leonida Exchange: هیچ اجراکنندهٔ نصب‌شده‌ای برای به‌روزرسانی پیدا نشد.
+Vodka no longer runs from builds, so your mods have been deleted. Download the mods again from the Mods page. ||| از آنجا که Vodka دیگر از ساخت‌ها اجرا نمی‌شود، مودهای شما حذف شده‌اند. مودها را دوباره از صفحهٔ Mods دانلود کنید.
 """;
 }

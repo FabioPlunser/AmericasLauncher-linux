@@ -10,23 +10,20 @@ namespace AmericasLauncher.Controls;
 
 public sealed partial class AnsiLogBox : RichTextBox
 {
-    private const int MaxChars = 200_000;
-    private const int MaxLines = 2_500;
-    private readonly Queue<int> _lineLengths = new();
     private readonly Dictionary<Color, Brush> _brushes = new();
-    private int _charCount;
+    private RunnerLog? _source;
+    // The document contains [_first, _next) from the source. Session views can start later than cards.
+    private long _first;
+    private long _next;
 
     public AnsiLogBox()
     {
-        // RichTextBox records every document change for undo, with no limit by default
-        // (UndoLimit -1). Each AppendLines batch became an undo unit holding its new
-        // paragraphs, and each trim kept the removed paragraphs alive too, so the
-        // MaxChars/MaxLines bounds never released memory and a long session grew to GBs.
-        // A read-only log needs no undo.
+        // The default undo history would retain paragraphs even after they were trimmed or switched out.
         IsUndoEnabled = false;
         Document.PagePadding = new Thickness(0);
         Document.Blocks.Clear();
         IsDocumentEnabled = true;   // links in the log open on click
+        IsVisibleChanged += (_, _) => RefreshLog();
     }
 
     /// <summary>Follow new lines only while the view is already at the bottom; otherwise keep the reader's position.</summary>
@@ -47,55 +44,66 @@ public sealed partial class AnsiLogBox : RichTextBox
         return null;
     }
 
-    internal void AppendLines(IReadOnlyList<string> lines)
+    internal bool BindLog(RunnerLog? source, int? tailLines = null)
     {
-        if (lines.Count == 0) return;
+        if (ReferenceEquals(_source, source) && tailLines == null) return false;
+        _source = source;
+        _first = _next = source != null && tailLines is int count ? source.TailStart(count) : 0;
+        Document.Blocks.Clear();
+        RefreshLog();
+        return true;
+    }
 
-        var followTail = Selection.IsEmpty && IsAtBottom();
+    internal string? RunnerKey => _source?.Key;
+
+    // Export can run between timer ticks or while the card is still catching up.
+    internal string Snapshot()
+    {
+        if (_source == null) return "";
+        var lines = _source.Read(_first).Lines;
+        return string.Join(Environment.NewLine, lines.Select(TerminalText.StripControlSequences));
+    }
+
+    internal bool RefreshLog() => IsVisible && RenderNextBatch();
+
+    internal bool RenderNextBatch()
+    {
+        if (_source == null) return false;
+        var (first, start, lines) = _source.Read(_next, 80);
+        if (lines.Length == 0) return false;
+
+        var followTail = _first == _next || (Selection.IsEmpty && IsAtBottom());
         BeginChange();
         try
         {
-            foreach (var line in lines)
+            // Only remove paragraphs that this view has already rendered.
+            while (_first < first && _first < _next)
             {
-                var segments = TerminalText.Segments(line).ToArray();
-                var total = segments.Sum(segment => segment.Text.Length);
-                var clipped = Math.Max(0, total - MaxChars / 2 + 1);
-                var skip = clipped;
-                var paragraph = new Paragraph { Margin = new Thickness(0), LineHeight = Math.Round(FontSize * 1.6) };
-                // Plain lines (no colours of their own) get a light reading aid: echoed commands, labels, links and
-                // problem lines are tinted. The text itself is unchanged.
-                if (clipped == 0 && segments.All(sg => sg.Style == default) && Decorate(paragraph, string.Concat(segments.Select(sg => sg.Text))))
-                    segments = [];
-                foreach (var segment in segments)
-                {
-                    if (skip >= segment.Text.Length)
-                    {
-                        skip -= segment.Text.Length;
-                        continue;
-                    }
-                    paragraph.Inlines.Add(CreateRun(segment.Text[skip..], segment.Style));
-                    skip = 0;
-                }
-
-                Document.Blocks.Add(paragraph);
-                var length = total - clipped + 1;
-                _lineLengths.Enqueue(length);
-                _charCount += length;
-                if (_charCount > MaxChars || _lineLengths.Count > MaxLines)
-                {
-                    while (_charCount > MaxChars / 2 || _lineLengths.Count > MaxLines * 4 / 5)
-                    {
-                        Document.Blocks.Remove(Document.Blocks.FirstBlock);
-                        _charCount -= _lineLengths.Dequeue();
-                    }
-                }
+                Document.Blocks.Remove(Document.Blocks.FirstBlock);
+                _first++;
             }
+            _first = Math.Max(first, _first);
+            foreach (var line in lines) Document.Blocks.Add(CreateParagraph(line));
+            _next = start + lines.Length;
         }
         finally
         {
             EndChange();
         }
         if (followTail) ScrollToEnd();
+        return true;
+    }
+
+    private Paragraph CreateParagraph(string line)
+    {
+        var paragraph = new Paragraph { Margin = new Thickness(0), LineHeight = Math.Round(FontSize * 1.6) };
+        var segments = TerminalText.Segments(line).ToArray();
+        if (segments.All(s => s.Style == default) && Decorate(paragraph, string.Concat(segments.Select(s => s.Text))))
+            return paragraph;
+
+        foreach (var segment in segments)
+            paragraph.Inlines.Add(CreateRun(segment.Text, segment.Style));
+        return paragraph;
     }
 
     [GeneratedRegex(@"https?://[^\s""'<>]+")]

@@ -39,7 +39,7 @@ public partial class MainWindow
     // In visual order, top to bottom.
     private IEnumerable<RadioButton> NavButtons() => new[]
     {
-        HomeNavButton, ReleaseNotesNavButton, LaunchNavButton, CnfNavButton, NvidiaNavButton,
+        HomeNavButton, ReleaseNotesNavButton, LaunchNavButton, CnfNavButton, DarnerNavButton,
         SaveNavButton, ModsNavButton, PortStatusNavButton, SettingsNavButton,
     };
 

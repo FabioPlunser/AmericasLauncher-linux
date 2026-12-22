@@ -11,10 +11,11 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher;
 
 /// <summary>
-/// The truekeys card on the Mods page, for Vodka. The release's own installer does the work: the launcher downloads and
-/// checks the zip, extracts it, and runs "--install" or "--uninstall" on the game's folder. The launcher keeps the tag of
-/// the release it installed, so the card can tell when a newer one is out.
-/// On Linux the release has a native installer, run directly (Proton is not involved).
+/// The truekeys card on the Mods page, for Vodka. The launcher downloads and checks the zip, extracts it, and runs
+/// truekeys.exe "--install <game folder> --vodka" or "--uninstall <game folder>" from the command line. The game folder is
+/// the launcher's game setting; nothing is asked on click. The launcher keeps the tag of the release it installed, so the
+/// card can tell when a newer one is out.
+/// On Linux the release has a native program, run directly (Proton is not involved).
 /// </summary>
 public partial class MainWindow
 {
@@ -80,7 +81,6 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Log($"truekeys check: {ex.Message}");
             _trueKeysCheckError = "Could not check for updates: " + ex.Message;
         }
         finally
@@ -153,14 +153,14 @@ public partial class MainWindow
             // The game runs under Vodka, so VODKA's own keyboard and mouse mode is switched off for truekeys (--vodka).
             var options = install ? new[] { "--vodka" } : Array.Empty<string>();
             var (code, output) = await TrueKeysInstallerRunAsync(installer, install ? "--install" : "--uninstall", dir, options);
-            Log($"truekeys {(install ? "install" : "uninstall")} (exit {code}): {output}");
+            _runnerLogs.Get("vodka").Write($"truekeys {(install ? "install" : "uninstall")} (exit {code}): {output}");
             var bindingsNote = code == 0 ? SetVodkaBindingsEnabled(install) : null;
             if (code == 0)
             {
                 _config.TrueKeysInstalledTag = install ? tag ?? "" : "";
                 _configService.Save(_config);
             }
-            if (bindingsNote != null) Log($"truekeys: {bindingsNote}");
+            if (bindingsNote != null) _runnerLogs.Get("vodka").Write($"truekeys: {bindingsNote}");
             var text = string.IsNullOrWhiteSpace(output) ? "Done." : output;
             if (bindingsNote != null) text += "\n\n" + bindingsNote;
             LocBox.Show(text, "truekeys",
@@ -172,7 +172,6 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Log($"truekeys: {ex.Message}");
             LocBox.Show(ex.Message, "truekeys", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
@@ -227,7 +226,7 @@ public partial class MainWindow
                 lines.Insert(0, "Enabled = 1");
             }
             File.WriteAllLines(path, lines);
-            Log($"truekeys: {(install ? "Enabled = 0" : "Enabled = 1")} written to {path}");
+            _runnerLogs.Get("vodka").Write($"truekeys: {(install ? "Enabled = 0" : "Enabled = 1")} written to {path}");
             return null;
         }
         catch (Exception ex)
@@ -236,7 +235,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Downloads the newest release. Returns its installer and tag. Asks first when the release has no hash list.</summary>
+    /// <summary>Downloads the newest release. Returns its truekeys.exe and tag. Asks first when the release has no hash list.</summary>
     private async Task<(string Installer, string Tag)> TrueKeysInstallerAsync()
     {
         var release = await TrueKeysService.FetchLatestAsync();
@@ -268,7 +267,7 @@ public partial class MainWindow
         psi.ArgumentList.Add(flag);
         psi.ArgumentList.Add(gameDir);
         foreach (var option in options) psi.ArgumentList.Add(option);
-        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("truekeys-installer.exe did not start.");
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("truekeys.exe did not start.");
         var stdout = proc.StandardOutput.ReadToEndAsync();
         var stderr = proc.StandardError.ReadToEndAsync();
         await proc.WaitForExitAsync();

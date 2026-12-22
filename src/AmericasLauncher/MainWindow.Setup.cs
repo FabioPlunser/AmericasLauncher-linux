@@ -125,6 +125,9 @@ public partial class MainWindow
 
     private CnfRunner? OneClickCnf => QuickCnfRunner(_config.OneClickRunnerId);
 
+    /// <summary>Quick Play runs Larp More Better (its own panel, not a runner profile).</summary>
+    private bool OneClickLmb => _config.OneClickRunnerId == "lmb";
+
     /// <summary>The selected executable exists inside the selected game folder.</summary>
     private bool GameSetupDone => GamePathProblem() == null;
 
@@ -237,11 +240,11 @@ public partial class MainWindow
         {
             LaunchBanner.SetResourceReference(BackgroundProperty, "Surface.Card");
             CnfBanner.SetResourceReference(BackgroundProperty, "Surface.Card");
-            NvidiaBanner.SetResourceReference(BackgroundProperty, "Surface.Card");
+            DarnerBanner.SetResourceReference(BackgroundProperty, "Surface.Card");
             return;
         }
 #if AVALONIA
-        foreach (var banner in new[] { LaunchBanner, CnfBanner, NvidiaBanner })
+        foreach (var banner in new[] { LaunchBanner, CnfBanner, DarnerBanner })
             banner.Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill };
     }
 #else
@@ -251,8 +254,8 @@ public partial class MainWindow
         // Launch and CNF are narrower (their list sits beside them), so there it moves right to clear the text.
         PinBannerArt(LaunchBanner, LaunchBannerArt, art, 1400, 0.5, -40, 160);
         PinBannerArt(CnfBanner, CnfBannerArt, art, 1400, 0.5, -40, 160);
-        NvidiaBanner.Background = NvidiaBannerArt;
-        PinBannerArt(NvidiaBanner, NvidiaBannerArt, art, 1400, 0.5, -40);
+        DarnerBanner.Background = DarnerBannerArt;
+        PinBannerArt(DarnerBanner, DarnerBannerArt, art, 1400, 0.5, -40);
     }
 #endif
 
@@ -364,21 +367,24 @@ public partial class MainWindow
         if (OneClickInfoText == null) return;
         var p = OneClickProfile;
         var cnf = OneClickCnf;
-        var has = p != null || cnf != null;
-        var nvidia = p != null && IsNvidiaProfile(p);
+        var lmb = OneClickLmb;
+        var has = p != null || cnf != null || lmb;
+        var darner = p != null && IsDarnerProfile(p);
         if (QuickPlayRunnerName != null)
-            QuickPlayRunnerName.Text = !has ? "" : cnf is { } rc ? QuickCnfName(rc) : p!.Name;
+            QuickPlayRunnerName.Text = !has ? "" : cnf is { } rc ? QuickCnfName(rc) : lmb ? "Larp More Better" : p!.Name;
         OneClickInfoText.Text = has
             ? cnf is { } c
                 ? $"Runner: {QuickCnfName(c)}. Check Update, then Play Series S or Series X."
-                : $"Runner: {p!.Name}. Check Update, Build, then Play."
+                : lmb
+                    ? "Runner: Larp More Better. Check Update, then Play with the console shown on the Larp Based page."
+                    : $"Runner: {p!.Name}. Check Update, Build, then Play."
             : "Set up once: pick a runner and its settings. After that it is just Check Update, Build and Play.";
         OneClickSetupButton.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
         OneClickCheckButton.Visibility = OneClickPlayButton.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-        OneClickBuildButton.Visibility = has && cnf == null ? Visibility.Visible : Visibility.Collapsed;
+        OneClickBuildButton.Visibility = has && cnf == null && !lmb ? Visibility.Visible : Visibility.Collapsed;
         OneClickCheckButton.Content = _oneClickUpdateReady ? "Update" : "Check Update";
-        OneClickBuildButton.IsEnabled = has && !nvidia;
-        OneClickBuildButton.ToolTip = nvidia ? "Darner has nothing to build: Update downloads darner.exe." : null;
+        OneClickBuildButton.IsEnabled = has && !darner;
+        OneClickBuildButton.ToolTip = darner ? "Darner has nothing to build: Update downloads darner.exe." : null;
         OneClickChangeButton.IsEnabled = p != null;
         OneClickDeleteButton.IsEnabled = has;
         if (!has) OneClickStatusText.Text = "";
@@ -391,7 +397,7 @@ public partial class MainWindow
     private void OneClickDelete_Click(object sender, RoutedEventArgs e)
     {
         OneClickMenu.IsOpen = false;
-        if (OneClickProfile == null && OneClickCnf == null) return;
+        if (OneClickProfile == null && OneClickCnf == null && !OneClickLmb) return;
         if (LocBox.Show("Delete the Quick Play setup? Installed runners and their settings are kept.", "Delete Setup",
                 MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         _config.OneClickRunnerId = "";
@@ -410,7 +416,7 @@ public partial class MainWindow
     private void OneClickNewSetup_Click(object sender, RoutedEventArgs e)
     {
         OneClickMenu.IsOpen = false;
-        if (OneClickProfile != null || OneClickCnf != null)
+        if (OneClickProfile != null || OneClickCnf != null || OneClickLmb)
         {
             if (LocBox.Show("Start a new setup? It replaces the current one.", "New Setup", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
                 return;
@@ -428,6 +434,7 @@ public partial class MainWindow
         {
             new CnfListItem(CnfRunner.Original), new CnfListItem(CnfRunner.Community), new CnfListItem(CnfRunner.Amd), new CnfListItem(CnfRunner.Gimzzy),
         };
+        items.Add(new LmbListItem());
         items.AddRange(_profiles.Where(p => !p.IsCustom));   // Custom Runners are not offered in Quick Play
         var list = new ListBox
         {
@@ -463,10 +470,29 @@ public partial class MainWindow
             else StartCnfQuickSetup(cnf.Runner);
             return;
         }
+        if (picked is LmbListItem)
+        {
+            if (!LmbService.IsInstalled)
+            {
+                LocBox.Show("Install Larp More Better first, on the Larp Based page. Then choose it here.", "Quick Play", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            _config.OneClickRunnerId = "lmb";
+            _configService.Save(_config);
+            _oneClickUpdateReady = false;
+            UpdateOneClickState();
+            return;
+        }
         if (picked is not RunnerProfile profile) return;
         if (profile.Id is "vodka" or "vodka-rdna" or "sandbar" or "victory-bogdy") ShowQuickSetupDialog(profile, owner);   // MainWindow.QuickSetup.cs
         else if (profile.Id == "minixs") ShowMiniXsQuickSetup(owner);
         else ShowRunnerSettingsPopup(profile, finishSetup: true, owner: owner);
+    }
+
+    /// <summary>Larp More Better in the New Setup list.</summary>
+    internal sealed record LmbListItem
+    {
+        public string Name => "Larp More Better";
     }
 
     /// <summary>One CNF runner in the New Setup list.</summary>
@@ -506,6 +532,7 @@ public partial class MainWindow
     /// <summary>Runs configure for a CNF version whose files are already there, and ends the setup by its result.</summary>
     private async void ConfigureQuickSetupCnf()
     {
+        var log = _runnerLogs.WriterFor(PlayKey(CnfActive));
         try
         {
             QuickSetupCnfConfiguring();
@@ -514,7 +541,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _quickSetupCnf = null;
-            CnfLog("ERROR: " + ex.Message);
+            log("ERROR: " + ex.Message);
         }
     }
 
@@ -555,18 +582,18 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Shows the runner's own settings (the same controls as on the Nvidia page, or in Settings) in a pop-up: the controls are
+    /// Shows the runner's own settings (the same controls as on the Darner page, or in Settings) in a pop-up: the controls are
     /// moved into the pop-up and put back when it closes. "Save" saves them, closes the pop-up and, for a new setup, finishes it.
     /// </summary>
     private bool ShowRunnerSettingsPopup(RunnerProfile profile, bool finishSetup, bool isNew = false, Window? owner = null)
     {
         Expander host;
         string title;
-        if (IsNvidiaProfile(profile))
+        if (IsDarnerProfile(profile))
         {
             host = NvSettingsExpander;
             title = "Darner: DLSS settings";
-            LoadNvidiaSettings();
+            LoadDarnerSettings();
         }
         else if (profile.IsCustom)
         {
@@ -662,7 +689,7 @@ public partial class MainWindow
             _config.OneClickRunnerId = profile.Id;
             _configService.Save(_config);
             _oneClickUpdateReady = false;
-            if (!IsNvidiaProfile(profile) && !IsVodka(profile))
+            if (!IsDarnerProfile(profile) && !IsVodka(profile))
                 RunnerBox.SelectedItem = _launchProfiles.FirstOrDefault(p => p.Id == profile.Id);
             UpdateOneClickState();
             OneClickStatusText.Text = "Setup saved. Press Check Update.";
@@ -724,7 +751,7 @@ public partial class MainWindow
     /// <summary>Saves what the pop-up shows; false (pop-up stays open) when something is missing.</summary>
     private bool SaveRunnerSettings(RunnerProfile profile)
     {
-        if (IsNvidiaProfile(profile))
+        if (IsDarnerProfile(profile))
         {
             // Locked until the game ran once (it creates the settings file): then there is nothing to save yet.
             if (NvSettingsBody.IsEnabled) NvSaveSettings_Click(this, new RoutedEventArgs());
@@ -748,6 +775,13 @@ public partial class MainWindow
 
     private async void OneClickCheck_Click(object sender, RoutedEventArgs e)
     {
+        if (OneClickLmb)
+        {
+            // Larp More Better checks its update on its own panel, on the Larp Based page
+            CnfNavButton.IsChecked = true;
+            CnfCardLmb_Click(this, new RoutedEventArgs());
+            return;
+        }
         if (OneClickCnf is { } cr)
         {
             if (!OpenCnfSection(cr)) return;   // the CNF page checks for the update and shows the result there
@@ -761,9 +795,9 @@ public partial class MainWindow
             if (OneClickBusy(p)) return;
             _oneClickUpdateReady = false;
             UpdateOneClickState();
-            if (IsNvidiaProfile(p))
+            if (IsDarnerProfile(p))
             {
-                NvidiaInstall_Click(this, new RoutedEventArgs());
+                DarnerInstall_Click(this, new RoutedEventArgs());
             }
             else
             {
@@ -778,15 +812,15 @@ public partial class MainWindow
         OneClickStatusText.Text = "Checking...";
         try
         {
-            if (IsNvidiaProfile(p))
+            if (IsDarnerProfile(p))
             {
-                if (!NvidiaInstalled) { _oneClickUpdateReady = true; OneClickStatusText.Text = "darner.exe is not downloaded yet. Press Update."; }
+                if (!DarnerInstalled) { _oneClickUpdateReady = true; OneClickStatusText.Text = "darner.exe is not downloaded yet. Press Update."; }
                 else
                 {
-                    var latest = (await GetLatestNvidiaAsync()).Tag;
+                    var latest = (await GetLatestDarnerAsync()).Tag;
                     if (OneClickProfile != p) return;
                     if (latest.Length == 0) OneClickStatusText.Text = "Could not read the latest release.";
-                    else if (!string.Equals(latest, _config.NvidiaTag, StringComparison.OrdinalIgnoreCase))
+                    else if (!string.Equals(latest, _config.DarnerTag, StringComparison.OrdinalIgnoreCase))
                     { _oneClickUpdateReady = true; OneClickStatusText.Text = $"A new release is available ({latest}). Press Update."; }
                     else OneClickStatusText.Text = $"Up to date (release {latest}).";
                 }
@@ -827,7 +861,7 @@ public partial class MainWindow
     /// </summary>
     private bool OneClickBusy(RunnerProfile p)
     {
-        var busy = IsNvidiaProfile(p) ? _nvidiaBusy || _nvidiaRunning : Progress.IsIndeterminate || _launchCts != null;
+        var busy = IsDarnerProfile(p) ? _darnerBusy || _darnerRunning : Progress.IsIndeterminate || _launchCts != null;
         if (IsVodka(p)) busy |= _cnfBusy || _cnfRunning || _vodkaMoving;
         if (busy) OneClickStatusText.Text = "Something is still running for this runner. Wait until it has finished, or stop the game on its page.";
         return busy;
@@ -837,11 +871,21 @@ public partial class MainWindow
     // runner list while its Larp Based card is shown. Never act on a fallback card.
     private bool ShowLaunchRunner(RunnerProfile profile)
     {
-        if (IsVodka(profile))
+        if (IsVodka(profile) || IsBogdy(profile))
         {
             if (_cnfBusy || _cnfRunning || _vodkaMoving) return false;
-            CnfNavButton.IsChecked = true;
+            CnfNavButton.IsChecked = true;   // opens on the Vodka card
             SetVodkaOnCnf(true);
+            if (!SameId(Selected?.Id, profile.Id))
+            {
+                // Vodka-RDNA, Project-Kovak or VIctory - Bogdy: that card takes over the panel, as clicking it does.
+                _vodkaFamilyId = profile.Id;
+                RebuildLaunchList(profile.Id);
+                ApplyVodkaFamilyTexts();
+                UpdateRunnerLegendAndButtons(Selected);
+                UpdateCnfCards();
+                _ = RefreshVersionAsync();
+            }
         }
         else
         {
@@ -855,7 +899,7 @@ public partial class MainWindow
 
     private void OneClickBuild_Click(object sender, RoutedEventArgs e)
     {
-        if (OneClickProfile is not { } p || IsNvidiaProfile(p)) return;
+        if (OneClickProfile is not { } p || IsDarnerProfile(p)) return;
         if (OneClickBusy(p)) return;
         if (!ShowLaunchRunner(p)) return;
         Install_Click(this, new RoutedEventArgs());   // Build with Review Before Build on, else download and build
@@ -863,6 +907,11 @@ public partial class MainWindow
 
     private void OneClickPlay_Click(object sender, RoutedEventArgs e)
     {
+        if (OneClickLmb)
+        {
+            _ = PlayQuickLmbAsync();   // MainWindow.Lmb.cs
+            return;
+        }
         if (OneClickCnf == CnfRunner.Gimzzy)
         {
             // Gimzzy keeps its own console choice and starts with play.cmd.
@@ -878,9 +927,9 @@ public partial class MainWindow
         }
         if (OneClickProfile is not { } p) return;
         if (OneClickBusy(p)) return;
-        if (IsNvidiaProfile(p))
+        if (IsDarnerProfile(p))
         {
-            NvidiaFramegen_Click(this, new RoutedEventArgs());
+            DarnerFramegen_Click(this, new RoutedEventArgs());
             return;
         }
         if (!ShowLaunchRunner(p)) return;

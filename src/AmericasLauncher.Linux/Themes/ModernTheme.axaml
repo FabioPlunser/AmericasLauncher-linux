@@ -645,6 +645,11 @@
         <Setter Property="FontWeight" Value="Bold"/>
     </ControlTheme>
     <!-- Secondary Slate Button -->
+    <!-- Play: Launch / Play on the runner cards, in the green (Accent.Play) -->
+    <ControlTheme x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource PatriotRedButton}">
+        <Setter Property="Background" Value="{DynamicResource Accent.Play}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}"/>
+    </ControlTheme>
     <ControlTheme x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PatriotBlueButton}">
         <Setter Property="Background" Value="{DynamicResource Surface.Elevated}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Border.Strong}"/>
@@ -1063,6 +1068,34 @@
             <Setter Property="Opacity" Value="0.4"/>
         </Style>
     </ControlTheme>
+    <!-- The Shortcut button on the runner cards: a dock button filled with Accent.Blue, white text -->
+    <ControlTheme x:Key="DockLinkButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Height" Value="38"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border x:Name="Bd" Background="{DynamicResource Accent.Blue}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="Icon" Text="{TemplateBinding Tag}" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" FontSize="14" Width="16" TextAlignment="Center" VerticalAlignment="Center" Margin="0,1,8,0" Foreground="{TemplateBinding Foreground}" IsVisible="{TemplateBinding Tag, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            <TextBlock x:Name="Label" VerticalAlignment="Center" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource ActionLabelConverter}, ConverterParameter=text}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="HoverOverlay" Background="{DynamicResource Button.HoverOverlay}" CornerRadius="9" IsHitTestVisible="False"/>
+                    <Border x:Name="PressedOverlay" Background="{DynamicResource Button.PressedOverlay}" CornerRadius="9" IsHitTestVisible="False"/>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^ /template/ Border#HoverOverlay"><Setter Property="Opacity" Value="0"/></Style>
+        <Style Selector="^ /template/ Border#PressedOverlay"><Setter Property="Opacity" Value="0"/></Style>
+        <Style Selector="^:pointerover /template/ Border#HoverOverlay"><Setter Property="Opacity" Value="1"/></Style>
+        <Style Selector="^:pressed /template/ Border#PressedOverlay"><Setter Property="Opacity" Value="1"/></Style>
+        <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+    </ControlTheme>
     <!-- A picker that lives in a dock (CNF's platform): flat like the dock's buttons, an icon (Tag) and a chevron -->
     <!-- A hairline between groups inside a dock -->
     <ControlTheme x:Key="DockDivider" TargetType="Border">
@@ -1184,7 +1217,7 @@
             <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
         </StackPanel>
     </DataTemplate>
-    <ControlTheme x:Key="SubPagePlayButton" TargetType="Button" BasedOn="{StaticResource PatriotRedButton}">
+    <ControlTheme x:Key="SubPagePlayButton" TargetType="Button" BasedOn="{StaticResource PlayButton}">
         <Setter Property="FontSize" Value="{StaticResource Type.Subtitle}"/>
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="MinWidth" Value="168"/>
@@ -1353,7 +1386,7 @@
         <Setter Property="Margin" Value="2,0,0,0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}, TargetNullValue=''}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding (ToolTip.Tip), RelativeSource={RelativeSource Self}, TargetNullValue=''}"/>
         <Setter Property="ToolTip.ShowOnDisabled" Value="True"/>
         <Setter Property="Template">
             <ControlTemplate>
@@ -1675,7 +1708,9 @@
     <!-- New Windows 3.x theme entries -->
     <ControlTheme x:Key="ModPickCard" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="Width" Value="272"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Margin" Value="0,0,8,4"/>
         <Setter Property="Template">
             <ControlTemplate>
                 <Border x:Name="Face" Background="Transparent" CornerRadius="10" Padding="10">
@@ -1714,6 +1749,8 @@
         <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/></Style>
         <Style Selector="^:checked /template/ Border#Line"><Setter Property="Background" Value="{DynamicResource Accent.Light}"/></Style>
         <Style Selector="^:checked"><Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/></Style>
+        <!-- A tab that is not available yet (Servers before VI:MP is installed): shown, dimmed -->
+        <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/><Setter Property="Cursor" Value="Arrow"/></Style>
     </ControlTheme>
     <ControlTheme x:Key="OpenSection" TargetType="Expander">
         <Setter Property="IsTabStop" Value="False"/>
@@ -1794,14 +1831,19 @@
     <ControlTheme x:Key="PathSegment" TargetType="Button" BasedOn="{StaticResource PathChip}">
         <Setter Property="Padding" Value="7,3"/>
     </ControlTheme>
+    <LinearGradientBrush x:Key="Mod.Trainer" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#3A5BD9" Offset="0"/><GradientStop Color="#1A2A6B" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.Extension" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#E8803A" Offset="0"/><GradientStop Color="#8A3E12" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.WorldSmith" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#1E7BC4" Offset="0"/><GradientStop Color="#0D3F66" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Leonida" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#6A9A2E" Offset="0"/><GradientStop Color="#2F4F14" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.ViceX" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#8E3FB8" Offset="0"/><GradientStop Color="#3E1A56" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.PandaMart" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#E8803A" Offset="0"/><GradientStop Color="#8A3E12" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.PhoneApps" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#2BB3A3" Offset="0"/><GradientStop Color="#0B4F49" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.TrueKeys" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#1F9A8A" Offset="0"/><GradientStop Color="#0E4A43" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Menyoo" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#4E9A3A" Offset="0"/><GradientStop Color="#244A1B" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Radio" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#D0496B" Offset="0"/><GradientStop Color="#661F33" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Modmee" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#7C6BD6" Offset="0"/><GradientStop Color="#352A73" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Achievements" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#C79225" Offset="0"/><GradientStop Color="#5F430C" Offset="1"/></LinearGradientBrush>
-    <LinearGradientBrush x:Key="Mod.VarIable" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#2F6DB5" Offset="0"/><GradientStop Color="#15315C" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.VarIable" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#7A8A99" Offset="0"/><GradientStop Color="#3A4550" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Sixm" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#3FA37A" Offset="0"/><GradientStop Color="#1B4D3A" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Kerosene" StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#D2622A" Offset="0"/><GradientStop Color="#672B0E" Offset="1"/></LinearGradientBrush>
 </ResourceDictionary>

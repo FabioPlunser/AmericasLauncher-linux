@@ -4,7 +4,7 @@ using System.Globalization;
 #if !AVALONIA
 using System.Windows;
 using System.Windows.Controls;
-using ;
+using System.Windows.Threading;
 #endif
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;

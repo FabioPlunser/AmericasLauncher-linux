@@ -18,6 +18,8 @@ namespace AmericasLauncher;
 /// <summary>The MiniXS page under Launch: Play (Series S or X), the game exe, Install, Check for updates and Runtime.</summary>
 public partial class MainWindow
 {
+    private void MiniXsLog(string message) => _runnerLogs.Get(_miniXsItem.Id).Write(message);
+
     private bool _mxRunning;
 
     /// <summary>The result of the last Check for updates; it stays on the status line until the next install or check.</summary>
@@ -117,7 +119,7 @@ public partial class MainWindow
         try
         {
             await RefreshMiniXsPageAsync();
-            Log($"MiniXS: play {MiniXsGameExe} ({(state.SeriesS ? "Series S" : "Series X")})");
+            MiniXsLog($"Launching {MiniXsGameExe} ({(state.SeriesS ? "Series S" : "Series X")})");
             // MiniXS keeps its logs, saves and cache in its own folder, not in %LocalAppData%\victory.
             var env = new Dictionary<string, string?>
             {
@@ -129,12 +131,12 @@ public partial class MainWindow
             HideRunProblem();
             var diagnosis = new RunDiagnosis(MiniXsGameExe);
             var code = await ProcessRunner.RunAsync(MiniXsService.Exe, MiniXsService.PlayArguments(Proton.WinPath(MiniXsGameExe), state.SeriesS), MiniXsService.Dir,
-                line => { Log(line); diagnosis.Watch(line); }, CancellationToken.None, environment: env);
-            ShowRunProblem(diagnosis.Finish(code), Log);
+                line => { MiniXsLog(line); diagnosis.Watch(line); }, CancellationToken.None, environment: env);
+            ShowRunProblem(diagnosis.Finish(code), MiniXsLog);
         }
         catch (Exception ex)
         {
-            Log("ERROR: MiniXS: " + ex.Message);
+            MiniXsLog("ERROR: " + ex.Message);
         }
         finally
         {
@@ -171,7 +173,7 @@ public partial class MainWindow
         MiniXsInstallMenu.IsOpen = false;
         List<MiniXsService.Release> releases;
         try { releases = await MiniXsService.GetReleasesAsync(); }
-        catch (Exception ex) { Log("ERROR: MiniXS releases: " + ex.Message); return; }
+        catch (Exception ex) { MiniXsLog("ERROR: Could not load releases: " + ex.Message); return; }
         var tag = PickMiniXsRelease(releases);
         if (tag != null) await MiniXsInstallAsync(stable: false, pickedTag: tag);
     }
@@ -202,13 +204,13 @@ public partial class MainWindow
             state.Tag = tag;
             state.Channel = channel;
             MiniXsService.SaveState(state);
-            Log($"MiniXS: installed {tag} ({(channel == "stable" ? "Install Stable" : "Select Version")}).");
+            MiniXsLog($"Installed {tag} ({(channel == "stable" ? "Install Stable" : "Select Version")}).");
             SyncPageRunnerStates();   // the card turns green
             return true;
         }
         catch (Exception ex)
         {
-            Log("ERROR: MiniXS install: " + ex.Message);
+            MiniXsLog("ERROR: Installation failed: " + ex.Message);
             return false;
         }
         finally
@@ -264,6 +266,7 @@ public partial class MainWindow
         {
             bool stable = state.Channel == "stable";
             var update = MiniXsService.FindUpdate(await MiniXsService.GetReleasesAsync(), state.Tag, state.Channel);
+            SetPageUpdate(_miniXsItem, update != null);
             _mxCheckNote = update == null
                 ? (stable
                     ? $"Up to date: {state.Tag} is the newest stable release."
@@ -339,7 +342,7 @@ public partial class MainWindow
             return;
         }
         Directory.CreateDirectory(MiniXsService.Dir);
-        await DownloadVodkaRuntimesAsync(profile, keys, msg => Dispatcher.BeginInvoke(() => show(msg)), MiniXsService.Dir);
+        await DownloadVodkaRuntimesAsync(profile, keys, msg => Dispatcher.BeginInvoke(() => show(msg)), MiniXsService.Dir, _miniXsItem.Id);
     }
 
     private void ShowMiniXsRuntimeDialog()

@@ -231,9 +231,36 @@ public static class Proton
         SetEnv(psi);
         psi.ArgumentList[0] = AsWindowsProgram(psi, exe);
         UseLocalLoaders(psi, Path.GetDirectoryName(exe)!);
+        ShareFolders(psi, args.Skip(1).Append(Path.GetDirectoryName(exe)!)
+            .Concat(psi.Environment.Where(v => v.Value != null && v.Value != Environment.GetEnvironmentVariable(v.Key)).Select(v => v.Value!)));
         LimitMemory(psi, log);
         return psi;
     }
+
+    /// <summary>
+    /// The container umu starts Proton in sees the home folder and a few others. A game, runner or mods folder on another
+    /// drive is named to it here (PRESSURE_VESSEL_FILESYSTEMS_RW), or the runner reports it as missing.
+    /// </summary>
+    public static void ShareFolders(ProcessStartInfo psi, IEnumerable<string> values)
+    {
+        var home = Environment.GetEnvironmentVariable("HOME") ?? "";
+        psi.Environment.TryGetValue("PRESSURE_VESSEL_FILESYSTEMS_RW", out var set);
+        var shared = (set ?? "").Split(':', StringSplitOptions.RemoveEmptyEntries).ToList();
+        foreach (var value in values)
+        {
+            var path = value.StartsWith("Z:\\", StringComparison.OrdinalIgnoreCase) ? value[2..].Replace('\\', '/') : value;
+            if (!Path.IsPathRooted(path) || path.Contains(':')) continue;   // a list, or no path at all
+            if (File.Exists(path)) path = Path.GetDirectoryName(path)!;
+            path = Path.TrimEndingDirectorySeparator(path);
+            // Drives only: the container brings its own system folders, and refuses to replace them.
+            if (!DriveRoots.Any(root => path.StartsWith(root, StringComparison.Ordinal)) || !Directory.Exists(path)) continue;
+            if (home.Length > 1 && (path + "/").StartsWith(home.TrimEnd('/') + "/", StringComparison.Ordinal)) continue;
+            if (!shared.Any(s => (path + "/").StartsWith(s.TrimEnd('/') + "/", StringComparison.Ordinal))) shared.Add(path);
+        }
+        if (shared.Count > 0) psi.Environment["PRESSURE_VESSEL_FILESYSTEMS_RW"] = string.Join(':', shared);
+    }
+
+    private static readonly string[] DriveRoots = ["/mnt/", "/media/", "/run/media/", "/home/", "/var/home/", "/srv/", "/data/", "/games/"];
 
     /// <summary>
     /// The exe as umu-run gets it: a Windows path. Given a Linux path, Proton starts the program through its umu.exe
@@ -347,10 +374,15 @@ public static class Proton
         // umu downloads and updates it. UMU-Proton 11.0-2e crashes NVIDIA's shader compiler in Darner.
         env.TryAdd("PROTONPATH", "GE-Proton");
         env.TryAdd("STORE", "none");
+        // Vodka keeps its own pipeline library (its Linux start script sets this too). Before the NVIDIA default below.
+        if (env.ContainsKey("LARP_CACHE_DIR") && !env.ContainsKey("VKD3D_CONFIG"))
+            env["VKD3D_CONFIG"] = "pipeline_library_app_cache" + (HasNvidia && !NvidiaRtx50 ? ",no_descriptor_heap" : "");
         // Known fixes for these runners on NVIDIA (GPU hangs and faults in vkd3d-proton) and DLSS.
         if (HasNvidia)
         {
             env.TryAdd("PROTON_ENABLE_NVAPI", "1");
+            // MFG-Unlocker finds the card through nvcuda, which Proton leaves out unless asked.
+            if (env.TryGetValue("LARP_MFG_UNLOCKER", out var mfg) && mfg is not (null or "" or "0")) env.TryAdd("PROTON_NVIDIA_NVCUDA", "1");
             env.TryAdd("VKD3D_DISABLE_EXTENSIONS", "VK_NV_raw_access_chains");
             // Stops a GPU hang on an RTX 4090; on RTX 50 cards it brings Xid 13/109 within minutes (Darner's docs/linux-proton.md).
             if (!NvidiaRtx50) env.TryAdd("VKD3D_CONFIG", "no_descriptor_heap");

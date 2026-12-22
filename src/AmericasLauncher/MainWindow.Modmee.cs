@@ -80,7 +80,7 @@ public partial class MainWindow
 
         var warn = new TextBlock
         {
-            Text = "May not work for all runners. Known to work on Vodka, Larpcity, and Original Larp.",
+            Text = "May not work for all runners. Known to work on Vodka, Larpcity, Larp More Better, and Original Larp.",
             Foreground = ThemeBrushes.Get("Status.Warning"),
             FontSize = 12.5,
             FontWeight = FontWeights.SemiBold,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -33,11 +34,8 @@ public static class LmbProcess
     /// Runs the script with the given arguments and returns its exit code. <paramref name="pauseMessage"/> is logged
     /// once when the script reaches its pause, right before the launcher presses a key for it.
     /// </summary>
-    public static async Task<int> RunAsync(string script, string arguments, string workDir, Action<string> log, string? pauseMessage)
-    {
-        if (IsRunning) throw new InvalidOperationException("Another LMB step is still running.");
-        var encoding = Encoding.UTF8; // the script runs under chcp 65001 below
-        var psi = new ProcessStartInfo("cmd.exe", $"/d /c chcp 65001>nul & call \"{script}\" {arguments}")
+    public static Task<int> RunAsync(string script, string arguments, string workDir, Action<string> log, string? pauseMessage) =>
+        RunProcessAsync(new ProcessStartInfo("cmd.exe", $"/d /c chcp 65001>nul & call \"{script}\" {arguments}")
         {
             WorkingDirectory = workDir,
             UseShellExecute = false,
@@ -45,9 +43,34 @@ public static class LmbProcess
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            StandardOutputEncoding = encoding,
-            StandardErrorEncoding = encoding,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        }, log, pauseMessage);
+
+    /// <summary>
+    /// Runs an exe directly, with each argument passed as it is (JSON with quotes included). Used for larp-launcher.exe,
+    /// whose --hardware value is JSON that a cmd script would break.
+    /// </summary>
+    public static Task<int> RunExeAsync(string exe, IReadOnlyList<string> arguments, string workDir, Action<string> log, string? pauseMessage)
+    {
+        var psi = new ProcessStartInfo(exe)
+        {
+            WorkingDirectory = workDir,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
         };
+        foreach (var argument in arguments) psi.ArgumentList.Add(argument);
+        return RunProcessAsync(Proton.Wrap(psi, log), log, pauseMessage);
+    }
+
+    private static async Task<int> RunProcessAsync(ProcessStartInfo psi, Action<string> log, string? pauseMessage)
+    {
+        if (IsRunning) throw new InvalidOperationException("Another LMB step is still running.");
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("The script did not start.");
         _running = proc;
         try

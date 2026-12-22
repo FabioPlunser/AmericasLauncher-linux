@@ -74,7 +74,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            CnfLog("Could not save the Gimzzy start settings: " + ex.Message);
+            _runnerLogs.Get(PlayKey(CnfRunner.Gimzzy)).Write("Could not save the start settings: " + ex.Message);
         }
     }
 
@@ -120,9 +120,10 @@ public partial class MainWindow
     {
         var folder = CnfFolderPath;
         var launch = Path.Combine(folder, "bin", "launch.ps1");
+        var log = _runnerLogs.WriterFor(PlayKey(CnfRunner.Gimzzy));
         if (!File.Exists(launch))
         {
-            CnfLog("bin\\launch.ps1 is not in the Gimzzy folder, so the shader cache was not set.");
+            log("bin\\launch.ps1 is not in the install folder, so the shader cache was not set.");
             return;
         }
 
@@ -139,16 +140,16 @@ public partial class MainWindow
             "& $LaunchPath -ChooseCache\r\n" +
             "if (-not $?) { exit 1 }\r\n");
         var args = $"-NoProfile -ExecutionPolicy Bypass -File \"{wrapper}\" -LaunchPath \"{launch}\"";
-        CnfLog("> shader cache: answer 1 (the cache folder inside the Gimzzy folder)");
+        log("> shader cache: answer 1 (the cache folder inside the install folder)");
         try
         {
-            var code = await ProcessRunner.RunInteractiveAsync("powershell.exe", args, folder, CnfLog,
+            var code = await ProcessRunner.RunInteractiveAsync("powershell.exe", args, folder, log,
                 _ => { }, CancellationToken.None, closeInput: true);
-            CnfLog($"shader cache step finished with code {code}.");
+            log($"shader cache step finished with code {code}.");
         }
         catch (Exception ex)
         {
-            CnfLog("ERROR: " + ex.Message);
+            log("ERROR: " + ex.Message);
         }
     }
 }

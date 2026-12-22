@@ -91,7 +91,7 @@ public partial class MainWindow
             bool Protected(string target)
             {
                 foreach (var path in new[] { _config.GameFolder, Path.GetDirectoryName(_config.GameExe),
-                    LocalSavesRoot, VodkaDataHome(), Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                    LocalSavesRoot, VodkaDataHome(), RedirectedVodkaRoot(_profiles.FirstOrDefault(IsVodkaOnly)), Environment.GetFolderPath(Environment.SpecialFolder.Windows),
                     Environment.GetEnvironmentVariable("VICTORY_DATA_DIR"), Environment.GetEnvironmentVariable("DARNER_DATA_DIR"),
                     Environment.GetEnvironmentVariable("LARP_DATA_DIR") })
                     if (!string.IsNullOrWhiteSpace(path) && (AtOrUnder(target, path) || AtOrUnder(path, target))) return true;
@@ -114,6 +114,7 @@ public partial class MainWindow
 
         // Portwatch calls LarpCity "cnf". Its "larp" entry is Smoothlarp, not Original CNF.
         Add("cnf", "LarpCity (Community)", Path.Combine(CnfCommunityFolder, "bin", "larp.exe"), CnfCommunityModsPath);
+        Add("lmb", "Larp More Better", Path.Combine(LmbService.BinDir, "larp.exe"), LmbModsPath);
         Add("larp-amd", "Larp-AMD", Path.Combine(CnfAmdFolder, "bin", "larp.exe"), CnfAmdModsPath);
         Add("minixs", "MiniXS", MiniXsService.Exe, Path.Combine(MiniXsService.Dir, "mods"));
         if (RuntimeVodkaProfile() is { } vodka)
@@ -125,7 +126,7 @@ public partial class MainWindow
                 folder = null;
             AddProfile(vodka, "vodka", folder);
         }
-        Add("darner", "Darner", NvidiaExe, Path.Combine(VictoryHome(), "mods"));
+        Add("darner", "Darner", DarnerExe, Path.Combine(VictoryHome(), "mods"));
         string shared = Path.Combine(VictoryBasedHome(), "mods");
         Add("revictory", "ReVIctory", ReVIctoryExe, shared);
         foreach (var p in _profiles.Where(p => p.Id is "sandbar" or "victory-bogdy"))

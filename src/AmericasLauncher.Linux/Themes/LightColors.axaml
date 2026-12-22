@@ -135,6 +135,8 @@
 
     <!-- Status -->
     <SolidColorBrush x:Key="Status.Success" Color="{StaticResource Color.Success}"/>
+    <!-- Launch / Play on the runner cards (PlayButton), white text -->
+    <SolidColorBrush x:Key="Accent.Play" Color="{StaticResource Color.Success}"/>
     <SolidColorBrush x:Key="Status.Warning" Color="{StaticResource Color.Warning}"/>
     <SolidColorBrush x:Key="Status.Danger" Color="{StaticResource Color.Danger}"/>
     <SolidColorBrush x:Key="Status.Info" Color="{StaticResource Color.Info}"/>

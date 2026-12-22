@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using System.Text.Json.Serialization;
+
 namespace AmericasLauncher.Models;
 
 /// <summary>The startup check only needs to remember the notice. Always fetch fresh download details.</summary>
@@ -12,7 +14,29 @@ public sealed record LauncherCheck(DateTimeOffset CheckedAt, string Version, boo
 public sealed class AppConfig
 {
     /// <summary>Darner page: the folder darner.exe was downloaded to (next to the game files and exe).</summary>
-    public string NvidiaFolder { get; set; } = "";
+    public string DarnerFolder { get; set; } = "";
+
+    /// <summary>Set once the Vodka runtime window has been shown after the first release install.</summary>
+    public bool VodkaRuntimePromptShown { get; set; }
+
+    /// <summary>Set once the old %LOCALAPPDATA%\larp folder has been moved into the Vodka folder.</summary>
+    public bool VodkaLegacyFolderMoved { get; set; }
+
+    /// <summary>Set once the one-time notice about the removed mods has been shown after the first release install.</summary>
+    public bool VodkaReleaseNoticeShown { get; set; }
+
+    // Read older configs, but only write DarnerFolder and DarnerTag on the next save.
+    [JsonInclude, JsonPropertyName("NvidiaFolder")]
+    internal string? LegacyDarnerFolder
+    {
+        set { if (string.IsNullOrEmpty(DarnerFolder)) DarnerFolder = value ?? ""; }
+    }
+
+    [JsonInclude, JsonPropertyName("NvidiaTag")]
+    internal string? LegacyDarnerTag
+    {
+        set { if (string.IsNullOrEmpty(DarnerTag)) DarnerTag = value ?? ""; }
+    }
 
     /// <summary>FoxHound: the release tag of the FoxHound zip that was unpacked.</summary>
     public string FoxHoundTag { get; set; } = "";
@@ -71,7 +95,7 @@ public sealed class AppConfig
     public string LauncherInstalledReVIctoryExe { get; set; } = "";
 
     /// <summary>Darner page: the release tag of the darner.exe that was downloaded.</summary>
-    public string NvidiaTag { get; set; } = "";
+    public string DarnerTag { get; set; } = "";
 
 
 
@@ -87,12 +111,17 @@ public sealed class AppConfig
     /// <summary>Home > Quick Play: the runner of the finished setup ("" = no setup).</summary>
     public string OneClickRunnerId { get; set; } = "";
 
+    /// <summary>Mods > Servers: the runner Join starts (its name, as the Mods page lists it).</summary>
+    public string VimpRunner { get; set; } = "";
+    /// <summary>Mods > Servers: the name over the player's head on VI:MP servers ("" = VI:MP's own default).</summary>
+    public string VimpPlayerName { get; set; } = "";
+
     public string GameFolder { get; set; } = "";
     public string GameExe { get; set; } = "";
 
     /// <summary>The first-start search found the game and the player answered: it does not run by itself again.</summary>
     public bool GameSearchDone { get; set; }
-    public string SelectedRunnerId { get; set; } = "nvidia";
+    public string SelectedRunnerId { get; set; } = "darner";
     /// <summary>Apply each runner's recommended settings when it starts (your own Launch Options win over them).</summary>
     public bool UseRecommended { get; set; } = true;
     public bool AutoUpdate { get; set; } = false;
@@ -107,10 +136,24 @@ public sealed class AppConfig
     public List<string> DismissedFirstLaunchNotices { get; set; } = new();
     /// <summary>How many times each runner was started, by its play key. The first-launch notices hide after three starts.</summary>
     public Dictionary<string, int> GameStarts { get; set; } = new();
+    /// <summary>Shortcut dialog: name a shortcut "&lt;game&gt; - (&lt;runner&gt;)" (on) or just "&lt;game&gt;". The last choice is kept.</summary>
+    public bool ShortcutRunnerInName { get; set; } = true;
     public bool SteamShowGameName { get; set; }
     public string SteamGameName { get; set; } = "Grand Theft Auto 6";
+    /// <summary>Settings > Steam: what Play in Steam starts. "" = the launcher alone; else a --play id (vodka, cnf-community ...).</summary>
+    public string SteamRunnerId { get; set; } = "";
+    /// <summary>Settings > Steam: the console passed with --console when the runner reads it ("x" or "s").</summary>
+    public string SteamConsole { get; set; } = "x";
+    /// <summary>Settings > Steam: --exit-on-close, so Steam sees the game end.</summary>
+    public bool SteamExitOnClose { get; set; } = true;
+    /// <summary>Settings > Steam: --tray, the launcher starts hidden in the notification area.</summary>
+    public bool SteamTray { get; set; } = true;
+    /// <summary>Settings > Steam: --close-on-start, the launcher closes once the game runs (then --exit-on-close is left out).</summary>
+    public bool SteamCloseOnStart { get; set; }
     /// <summary>The truekeys release tag the launcher installed (empty when unknown or not installed).</summary>
     public string TrueKeysInstalledTag { get; set; } = "";
+    public string PandaMartInstalledTag { get; set; } = "";
+    public string JfPcInstalledTag { get; set; } = "";
 
     /// <summary>Xbox (XInput) controller moves focus and clicks in the launcher. Paused while a game runs.</summary>
     public bool EnableControllerNavigation { get; set; } = true;
@@ -147,6 +190,7 @@ public sealed class AppConfig
     public string CustomCacheDir { get; set; } = "";
     /// <summary>Vodka's folder (data and cache). Empty = %LOCALAPPDATA%\larp.</summary>
     public string VodkaRoot { get; set; } = "";
+    public string VodkaInstallDir { get; set; } = "";
     public string CustomRunnerGitUrl { get; set; } = "";
     public string OneClickCnfConsole { get; set; } = "";
     public string CnfCommunityPlatform { get; set; } = "Windows-Nvidia";

@@ -47,7 +47,7 @@ public static class RuntimeCheck
     public static async Task<RuntimeResult> VerifyAsync(RuntimeSet set, string root)
     {
         var results = new List<ComponentResult>();
-        // DLSS 5 Neural Rendering has two builds in the manifest; only the one this PC uses counts.
+        // A mixed-generation NVIDIA system may need both DLSS 5 Neural Rendering builds.
         foreach (var group in set.Files
                      .Where(f => f.Component != DlssNeuralRendering.Key || DlssNeuralRendering.Applies(f.Path))
                      .GroupBy(f => f.Component))

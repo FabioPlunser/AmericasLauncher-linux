@@ -4,11 +4,9 @@ using System.IO;
 #if !AVALONIA
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Input;
-using ;
+using System.Windows.Threading;
 #endif
-using AmericasLauncher.Controls;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
@@ -43,6 +41,8 @@ public partial class MainWindow
             return;
         }
         _sessionKey = null;
+        SessionLogBox.BindLog(null);
+        SessionInputBox.Clear();
         _sessionLeft = false;
         _sessionTimer?.Stop();
         UpdateSessionVisibility();
@@ -50,6 +50,7 @@ public partial class MainWindow
 
     private void ShowSession(string key)
     {
+        if (_sessionKey != key) SessionInputBox.Clear();
         _sessionKey = key;
         _sessionStopping = false;
         SessionStatusText.Text = "";
@@ -98,8 +99,9 @@ public partial class MainWindow
 
     private string SessionRunnerFolder(string key)
     {
-        if (key == "nvidia") return Path.GetDirectoryName(NvidiaExe) ?? "";
+        if (key == "darner") return Path.GetDirectoryName(DarnerExe) ?? "";
         if (key == "revictory") return _config.ReVIctoryFolder;
+        if (key == "lmb") return LmbService.Root;
         if (SessionCnf(key) is { } cnf) return CnfFolderFor(cnf);
         return SessionProfile(key) is { } profile ? RunnerService.RunDir(profile) : "";
     }
@@ -110,16 +112,6 @@ public partial class MainWindow
             return ConsoleModeFor(profile) == "x" ? "Xbox Series X" : "Xbox Series S";
         return null;
     }
-
-#if AVALONIA
-    private AnsiLogBox? SessionLogSource(string key) =>
-#else
-    private RichTextBox? SessionLogSource(string key) =>
-#endif
-        key == "nvidia" ? NvidiaLogBox : key == "revictory" ? ReVIctoryLogBox : SessionCnf(key) != null ? CnfLogBox : LogBox;
-
-    private Action<string>? SessionSender(string key) =>
-        key == "nvidia" ? _nvidiaSend : key == "revictory" ? _reviSend : SessionCnf(key) != null ? _cnfSend : _sendLogInput;
 
     private void UpdateSessionDetails()
     {
@@ -134,9 +126,9 @@ public partial class MainWindow
         SessionInputBox.IsEnabled = !_detected.ContainsKey(key);
         SessionStopButton.Content = Localizer.T(_sessionStopping ? "Stopping…" : "Stop game");
 
-        var hasSettings = key == "nvidia" || SessionCnf(key) != null;
+        var hasSettings = key == "darner" || SessionCnf(key) != null;
         SessionSettingsTile.IsEnabled = hasSettings;
-        SessionControlsTile.IsEnabled = key == "nvidia";
+        SessionControlsTile.IsEnabled = key == "darner";
         SessionRunnerTile.IsEnabled = Directory.Exists(folder);
         SessionGameTile.IsEnabled = Directory.Exists(_config.GameFolder);
         SessionSavesTile.IsEnabled = SessionSource(key)?.Saves is { } saves && Directory.Exists(saves);
@@ -188,8 +180,9 @@ public partial class MainWindow
 
     private string? SessionVersion(string key)
     {
-        var tag = key == "nvidia" ? _config.NvidiaTag
+        var tag = key == "darner" ? _config.DarnerTag
             : key == "revictory" ? _config.ReVIctoryTag
+            : key == "lmb" ? LmbService.InstalledVersion()
             : SessionCnf(key) switch
             {
                 CnfRunner.Original => _config.CnfTag,
@@ -291,7 +284,7 @@ public partial class MainWindow
         var running = _sessions.Count > 0;
         var stops = LaunchButton.Content is string label && label.StartsWith('■');
         var why = running ? Localizer.T("Stop the running game before starting another one.") : null;
-        foreach (var (wrapper, locked) in new[] { (LaunchLock, running && !stops), (OneClickLock, running), (NvidiaLock, running), (CnfLock, running) })
+        foreach (var (wrapper, locked) in new[] { (LaunchLock, running && !stops), (OneClickLock, running), (DarnerLock, running), (CnfLock, running) })
         {
             wrapper.IsEnabled = !locked;
             wrapper.ToolTip = locked ? why : null;
@@ -303,29 +296,11 @@ public partial class MainWindow
 
     private void SeedSessionLog()
     {
-#if AVALONIA
-        SessionLogBox.Clear();
-#else
-        SessionLogBox.Document.Blocks.Clear();
-#endif
         var found = _sessionKey is { } running && _detected.ContainsKey(running);
         SessionLogPanel.Visibility = found ? Visibility.Collapsed : Visibility.Visible;
         SessionHistoryPanel.Visibility = found ? Visibility.Visible : Visibility.Collapsed;
-        if (found) return;
-        if (_sessionKey is not { } key || SessionLogSource(key) is not { } source) return;
-#if AVALONIA
-        var text = source.PlainText;
-#else
-        var text = new TextRange(source.Document.ContentStart, source.Document.ContentEnd).Text;
-#endif
-        var lines = text.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).TakeLast(SessionLogSeedLines).ToList();
-        SessionLogBox.AppendLines(lines);
-    }
-
-    /// <summary>Lines that just reached a runner's log also reach this screen.</summary>
-    private void MirrorSessionLog(AnsiLogBox log, IReadOnlyList<string> lines)
-    {
-        if (_sessionKey is { } key && !_detected.ContainsKey(key) && ReferenceEquals(SessionLogSource(key), log)) SessionLogBox.AppendLines(lines);
+        var source = !found && _sessionKey is { } key ? _runnerLogs.Get(key) : null;
+        SessionLogBox.BindLog(source, SessionLogSeedLines);
     }
 
     private void SessionInput_KeyDown(object sender, KeyEventArgs e)
@@ -340,12 +315,8 @@ public partial class MainWindow
         if (_sessionKey is not { } key) return;
         var text = SessionInputBox.Text;
         SessionInputBox.Clear();
-        if (SessionSender(key) is { } send)
-        {
-            SessionStatusText.Text = "";
-            send(text);
-        }
-        else SessionStatusText.Text = Localizer.T("The game is not waiting for any input.");
+        SessionStatusText.Text = TrySendRunnerInput(key, text)
+            ? "" : Localizer.T("The game is not waiting for any input.");
     }
 
     // ---- Actions --------------------------------------------------------------------------------------------------
@@ -362,7 +333,7 @@ public partial class MainWindow
             UpdateSessionDetails();
             SessionStatusText.Text = Localizer.T("Could not stop the game. Close it from the game itself or Task Manager.");
         }
-        else if (key == "nvidia") NvidiaStop_Click(sender, e);
+        else if (key == "darner") DarnerStop_Click(sender, e);
         else if (key == "revictory") ReVIctoryStop_Click(sender, e);
         else if (SessionCnf(key) != null) CnfStop_Click(sender, e);
         else StopGame();
@@ -384,16 +355,15 @@ public partial class MainWindow
     private void SessionSettings_Click(object sender, RoutedEventArgs e)
     {
         if (_sessionKey is not { } key) return;
-        if (key == "nvidia") NvidiaGameSettings_Click(sender, e);
+        if (key == "darner") DarnerGameSettings_Click(sender, e);
         else if (SessionCnf(key) != null) CnfGameSettings_Click(sender, e);
     }
 
-    // ExportLog_Click reads the log from the button's Tag; the tile's own Tag is its icon.
-    private void SessionExport_Click(object sender, RoutedEventArgs e) => ExportLog_Click(new Button { Tag = SessionLogBox }, e);
+    private void SessionExport_Click(object sender, RoutedEventArgs e) => ExportLog(SessionLogBox);
 
     private void SessionControls_Click(object sender, RoutedEventArgs e)
     {
-        if (_sessionKey == "nvidia") NvKeybinds_Click(sender, e);
+        if (_sessionKey == "darner") NvKeybinds_Click(sender, e);
     }
 
     /// <summary>The saves source of the running game, as Save Backup lists it.</summary>
@@ -411,7 +381,7 @@ public partial class MainWindow
 
     private string? SessionModsFolder(string key)
     {
-        if (key == "nvidia") return Path.Combine(VictoryHome(), "mods");
+        if (key == "darner") return Path.Combine(VictoryHome(), "mods");
         if (SessionCnf(key) is { } cnf) return Path.Combine(CnfFolderFor(cnf), "mods");
         if (SessionProfile(key) is not { IsCustom: false } profile) return null;
         return IsVodka(profile) ? RunnerService.VodkaModsFor(profile) : Path.Combine(VictoryBasedHome(), "mods");

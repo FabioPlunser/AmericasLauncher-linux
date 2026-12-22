@@ -10,19 +10,20 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 #endif
-using AmericasLauncher.Controls;
 using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
-/// <summary>The Larp Based panel for Larp More Better (LMB): its actions, the Series switch and the log.</summary>
+/// <summary>The Larp Based panel for Larp More Better (LMB): its actions, the Series switch.</summary>
 public partial class LmbPanel : UserControl
 {
     private readonly Func<string> _gameFolder;
     private readonly HttpClient _http;
-    private readonly Func<List<LmbService.Release>, LmbService.Release?> _pickVersion;
+    private readonly Func<List<LmbService.Release>, LmbService.Package?> _pickVersion;
+    private readonly RunnerLog _log;
     private bool _busy;
-    private bool _xSeries;
+    /// <summary>The selected console: "S", "X", "PS5P" or "HEPC" (the file lmb-series.txt).</summary>
+    private string _selection = "S";
 
     /// <summary>Raised when the installed state or version changes, so the card can update.</summary>
     public event Action? StateChanged;
@@ -30,55 +31,77 @@ public partial class LmbPanel : UserControl
     public bool IsBusy => _busy;
 
 #if AVALONIA
-    public LmbPanel(Bitmap? cover, Func<string> gameFolder, HttpClient http,
+    internal LmbPanel(Bitmap? cover, Func<string> gameFolder, HttpClient http,
 #else
-    public LmbPanel(ImageSource? cover, Func<string> gameFolder, HttpClient http,
+    internal LmbPanel(ImageSource? cover, Func<string> gameFolder, HttpClient http,
 #endif
-        Func<List<LmbService.Release>, LmbService.Release?> pickVersion)
+        Func<List<LmbService.Release>, LmbService.Package?> pickVersion, RunnerLog log)
     {
         InitializeComponent();
+        _log = log;
         _gameFolder = gameFolder;
         _http = http;
         _pickVersion = pickVersion;
 
         if (cover != null) MainWindow.AddKeyArt(Banner, BannerText, cover);
 
-        _xSeries = LmbSeriesX();
-        ThumbOffset.X = _xSeries ? 100 : 0;
+        _selection = LmbSelection();
+        ThumbOffset.X = SlotOffset(_selection);
 
         ShowState();
         _ = RefreshLatestAsync();
-        Say(LmbService.IsInstalled
-            ? "Ready. Launch Game starts the selected console."
-            : "Not installed yet. Press Install to download Larp More Better.");
+        if (log.IsEmpty)
+            Say(LmbService.IsInstalled
+                ? "Ready. Launch Game starts the selected console."
+                : "Not installed yet. Press Install to download Larp More Better.");
     }
 
     private static string SeriesFile => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmericasLauncher", "lmb-series.txt");
 
-    private static bool LmbSeriesX()
+    internal static string LmbSelection()
     {
-        try { return File.Exists(SeriesFile) && File.ReadAllText(SeriesFile).Trim() == "X"; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        try
+        {
+            var v = File.Exists(SeriesFile) ? File.ReadAllText(SeriesFile).Trim() : "";
+            return v is "X" or "PS5P" or "LOW8" or "HEPC" ? v : "S";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "S"; }
     }
 
-    private static void LmbSaveSeries(bool x)
+    /// <summary>The thumb's position: five slots, 100 px each.</summary>
+    private static double SlotOffset(string selection) => selection switch
+    {
+        "X" => 100,
+        "PS5P" => 200,
+        "LOW8" => 300,
+        "HEPC" => 400,
+        _ => 0
+    };
+
+    /// <summary>The preset name larp-launcher.exe takes after --profile.</summary>
+    internal static string ProfileFor(string selection) => selection switch
+    {
+        "X" => "Series X",
+        "PS5P" => "PS5 Pro",
+        "LOW8" => "Low-Spec 8GB",
+        "HEPC" => "High-End PC",
+        _ => "Series S"
+    };
+
+    internal static string LabelFor(string selection) => ProfileFor(selection);
+
+    private static void LmbSaveSelection(string selection)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SeriesFile)!);
-            File.WriteAllText(SeriesFile, x ? "X" : "S");
+            File.WriteAllText(SeriesFile, selection);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    private void Say(string line) => Dispatcher.BeginInvoke(new Action(() => LogBox.AppendLines(new[] { line })));
-
-    /// <summary>Raised when the Export (copy or save the log) button is pressed; the window owns that dialog.</summary>
-    public event Action? ExportRequested;
-
-    /// <summary>The log box, for the export dialog.</summary>
-    public AnsiLogBox Output => LogBox;
+    private void Say(string line) => _log.Write(line);
 
     private void ShowState()
     {
@@ -135,52 +158,85 @@ public partial class LmbPanel : UserControl
         }
     }
 
-    /// <summary>Installs one release, then opens the LMB configure script with the Game Folder.</summary>
-    private async Task Install(LmbService.Release release)
+    /// <summary>Installs one release, then writes the game folder into lmb.toml for Launch Game.</summary>
+    private async Task Install(LmbService.Package release)
     {
-        Say($"Installing v{release.Version}...");
+        var firstInstall = !LmbService.IsInstalled;
+        Say(release.From == null ? $"Installing v{release.Version}..." : $"Updating to v{release.Version} with the drop-in from v{release.From}...");
         await LmbService.InstallAsync(_http, release, Say);
-        Say($"Installed v{release.Version}. Configure opens now.");
-        var game = _gameFolder();
-        if (string.IsNullOrWhiteSpace(game) || !Directory.Exists(game))
+        SyncGameDir();
+        Say($"Installed v{release.Version}. Pick a preset, then Launch Game.");
+
+        // The Runtime window opens after a first install, and once for 0.8.0 (new or updated), never on later updates.
+        var oneTime = Path.Combine(LmbService.Root, "runtime-opened-0.8.0.txt");
+        var openOnce = release.Version == "0.8.0" && !File.Exists(oneTime);
+        if (firstInstall || openOnce)
         {
-            LocBox.Show("Set your Game Folder in the launcher settings first.", "Larp More Better", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            if (openOnce) File.WriteAllText(oneTime, release.Version);
+            RuntimeRequested?.Invoke();
         }
-        Say("Configuring with the Game Folder...");
-        var code = await LmbProcess.RunAsync(LmbService.ConfigureScript, $"-GameDir \"{game}\"", LmbService.Root, Say,
-            "Configure is done. You can start the game now with Launch Game.");
-        Say(code == 0 ? "Configure finished." : $"Configure ended with exit code {code}.");
     }
 
-    private void SeriesS_Click(object sender, RoutedEventArgs e) => SetSeries(false);
-
-    private void SeriesX_Click(object sender, RoutedEventArgs e) => SetSeries(true);
-
-    private void SetSeries(bool x)
+    /// <summary>
+    /// Writes the launcher's game_dir into lmb.toml from Americas Launcher's Game Folder, so Launch Game finds the game
+    /// after a fresh install and after every update. Nothing is written when the Game Folder is not set yet.
+    /// </summary>
+    private void SyncGameDir()
     {
-        _xSeries = x;
-        ThumbOffset.X = x ? 100 : 0;
-        LmbSaveSeries(x);
+        var folder = (_gameFolder() ?? "").Trim();
+        if (folder.Length == 0 || !Directory.Exists(folder))
+        {
+            Say("Set the game folder in Settings, then install again so Launch Game can find the game.");
+            return;
+        }
+        LmbToml.WriteGameDir(folder);
+    }
+
+    private void SeriesS_Click(object sender, RoutedEventArgs e) => SetSelection("S");
+
+    private void SeriesX_Click(object sender, RoutedEventArgs e) => SetSelection("X");
+
+    private void Ps5Pro_Click(object sender, RoutedEventArgs e) => SetSelection("PS5P");
+
+    private void LowSpec_Click(object sender, RoutedEventArgs e) => SetSelection("LOW8");
+
+    private void HighEndPc_Click(object sender, RoutedEventArgs e) => SetSelection("HEPC");
+
+    private void SetSelection(string selection)
+    {
+        _selection = selection;
+        ThumbOffset.X = SlotOffset(selection);
+        LmbSaveSelection(selection);
     }
 
     private void Launch_Click(object sender, RoutedEventArgs e) => _ = Run(async () =>
     {
-        var script = _xSeries ? LmbService.SeriesXScript : LmbService.SeriesSScript;
-        if (!File.Exists(script))
+        if (!LmbService.IsInstalled)
         {
             LocBox.Show("Install Larp More Better first.", "Larp More Better", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        Say("Launching " + (_xSeries ? "Series X" : "Series S") + "...");
-        var code = await LmbProcess.RunAsync(script, "", LmbService.Root, Say, "The game has closed.");
+        Say("Launching " + LabelFor(_selection) + "...");
+        var code = await LmbService.PlayAsync(ProfileFor(_selection), Say, "The game has closed.");
         Say(code == 0 ? "Launch finished." : $"Launch ended with exit code {code}.");
     });
+
+    /// <summary>Raised when Shortcut is pressed, with the console the panel shows; the window creates the shortcut.</summary>
+    public event Action<string>? ShortcutRequested;
+
+    private void Shortcut_Click(object sender, RoutedEventArgs e) => ShortcutRequested?.Invoke(_selection);
 
     /// <summary>Raised when Runtime is pressed; the window shows the runtime files dialog.</summary>
     public event Action? RuntimeRequested;
 
     private void Runtime_Click(object sender, RoutedEventArgs e) => RuntimeRequested?.Invoke();
+
+    /// <summary>The newest release: the drop-in over the installed version when there is one, else the full zip.</summary>
+    private Task InstallLatest(LmbService.Release release)
+    {
+        var drop = LmbService.DropinFor(release, LmbService.InstalledVersion());
+        return Install(drop != null ? LmbService.Package.Of(drop) : LmbService.Package.Full(release));
+    }
 
     private void Install_Click(object sender, RoutedEventArgs e)
     {
@@ -195,7 +251,7 @@ public partial class LmbPanel : UserControl
         {
             var releases = await LmbService.ListAsync(_http);
             if (releases.Count == 0) throw new InvalidOperationException("No release was found.");
-            await Install(releases[0]);
+            await InstallLatest(releases[0]);
         });
     }
 
@@ -226,7 +282,7 @@ public partial class LmbPanel : UserControl
             ? $"Larp More Better is not installed. Install v{latest.Version} now?"
             : $"A newer version is available: v{latest.Version} (installed: v{installed}). Install it now?";
         if (LocBox.Show(question, "Larp More Better", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-            await Install(latest);
+            await InstallLatest(latest);
         else Say($"Latest is v{latest.Version}.");
     });
 
@@ -235,7 +291,8 @@ public partial class LmbPanel : UserControl
         try
         {
             Directory.CreateDirectory(LmbService.Root);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{LmbService.Root}\"") { UseShellExecute = true });
+            Process.Start(OperatingSystem.IsLinux() ? new ProcessStartInfo(LmbService.Root) { UseShellExecute = true }
+                : new ProcessStartInfo("explorer.exe", $"\"{LmbService.Root}\"") { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
         {
@@ -245,28 +302,6 @@ public partial class LmbPanel : UserControl
 
     private void Github_Click(object sender, RoutedEventArgs e) => ExternalLink.Open(LmbService.PageUrl);
 
-    private void LogInputBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        e.Handled = true;
-        SendLogInput();
-    }
-
-    private void LogInputSend_Click(object sender, RoutedEventArgs e) => SendLogInput();
-
-    private void SendLogInput()
-    {
-        var text = LogInputBox.Text;
-        LogInputBox.Clear();
-        if (string.IsNullOrWhiteSpace(text)) return;
-        Say("> " + text);
-        if (!LmbProcess.SendLine(text)) Say("(Nothing is running that can receive this.)");
-    }
-
-    private void LogExport_Click(object sender, RoutedEventArgs e) => ExportRequested?.Invoke();
-
     /// <summary>Raised when Game Settings is pressed; the window owns the settings dialog.</summary>
-    public event Action? GameSettingsRequested;
 
-    private void GameSettings_Click(object sender, RoutedEventArgs e) => GameSettingsRequested?.Invoke();
 }

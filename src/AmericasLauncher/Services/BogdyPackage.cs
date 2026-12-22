@@ -15,7 +15,7 @@ namespace AmericasLauncher.Services;
 /// </summary>
 internal static class BogdyPackage
 {
-    public const string ApiUrl = "https://git.gtahub.st/api/v1/repos/ByBogdy/victory-bogdy/releases?limit=50";
+    public const string ApiUrl = "https://git.victorybogdy.com/api/v1/repos/victory-bogdy/victory-bogdy/releases?limit=50";
     public const string Exe = "victory-amd.exe";
     public const string Play = "PLAY.cmd";
     public const string GameFolderFile = "game-folder.txt";

@@ -22,8 +22,9 @@
           Accents: Epic blue #26BBFF (Accent.Light / Accent.Hero, dark text 9.6:1) reserved for the
             primary action, focus rings, nav indicator and progress; control blue #0F7BD8 (white
             text 4.6:1) for switches, checks and selection.
-          Button hierarchy: one primary per screen (PatriotRedButton = Accent.Hero blue) for
-            Play/Launch; grey tonal (PatriotBlueButton / SecondaryButton) for the rest.
+          Button hierarchy: one primary per screen (PatriotRedButton = Accent.Hero blue); on the
+            runner cards Play/Launch is green (PlayButton = Accent.Play) and Shortcut blue (Accent.Blue), equally light, white text
+            (DockLinkButton); grey tonal (PatriotBlueButton / SecondaryButton) for the rest.
             Accent.Red #C42B1C stays the Windows close-button red only.
             Gold stays on the update affordance only.
           Radius scale: 8 (controls, inputs) - 10 (nav pills) - 16 (cards) - pill (toggles)
@@ -1220,6 +1221,12 @@
         <Setter Property="FontWeight" Value="Bold"/>
     </Style>
 
+    <!-- Play: Launch / Play on the runner cards, in the green (Accent.Play); the hero blue stays on the other primary actions -->
+    <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource PatriotRedButton}">
+        <Setter Property="Background" Value="{DynamicResource Accent.Play}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}"/>
+    </Style>
+
     <!-- Secondary Slate Button -->
     <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PatriotBlueButton}">
         <Setter Property="Background" Value="{DynamicResource Surface.Elevated}"/>
@@ -1942,6 +1949,50 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- The Shortcut button on the runner cards: a dock button (icon from Tag, then the label) filled with Accent.Blue, white text.
+         Hover and pressed use the same colour-neutral overlays as the other buttons. -->
+    <Style x:Key="DockLinkButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Height" Value="38"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ModernFocusVisual}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="Bd" Background="{DynamicResource Accent.Blue}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="Icon" Text="{TemplateBinding Tag}" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal"
+                                           TextOptions.TextFormattingMode="Display" FontSize="14" Width="16" TextAlignment="Center" VerticalAlignment="Center" Margin="0,1,8,0"
+                                           Foreground="{TemplateBinding Foreground}"/>
+                                <TextBlock x:Name="Label" VerticalAlignment="Center"
+                                           Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource ActionLabelConverter}, ConverterParameter=text}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="HoverOverlay" Background="{DynamicResource Button.HoverOverlay}" CornerRadius="9" Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="PressedOverlay" Background="{DynamicResource Button.PressedOverlay}" CornerRadius="9" Opacity="0" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="PressedOverlay" Property="Opacity" Value="1"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- A picker that lives in a dock (CNF's platform): flat like the dock's buttons, an icon (Tag) and a chevron -->
     <Style x:Key="DockComboBox" TargetType="ComboBox" BasedOn="{StaticResource ModernComboBox}">
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -2111,7 +2162,7 @@
             <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
         </StackPanel>
     </DataTemplate>
-    <Style x:Key="SubPagePlayButton" TargetType="Button" BasedOn="{StaticResource PatriotRedButton}">
+    <Style x:Key="SubPagePlayButton" TargetType="Button" BasedOn="{StaticResource PlayButton}">
         <Setter Property="FontSize" Value="{StaticResource Type.Subtitle}"/>
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="MinWidth" Value="168"/>
@@ -2242,7 +2293,9 @@
     <!-- One mod in the list on the Mods page -->
     <Style x:Key="ModPickCard" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="Width" Value="272"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Margin" Value="0,0,8,4"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource ModernFocusVisual}"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -2672,6 +2725,11 @@
                             <Setter TargetName="Line" Property="Background" Value="{DynamicResource Accent.Light}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
                         </Trigger>
+                        <!-- A tab that is not available yet (Servers for VI:MP before VI:MP is installed): shown, dimmed -->
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -2792,14 +2850,19 @@
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
+    <LinearGradientBrush x:Key="Mod.Trainer" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3A5BD9" Offset="0"/><GradientStop Color="#1A2A6B" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.Extension" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#E8803A" Offset="0"/><GradientStop Color="#8A3E12" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.WorldSmith" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1E7BC4" Offset="0"/><GradientStop Color="#0D3F66" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Leonida" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#6A9A2E" Offset="0"/><GradientStop Color="#2F4F14" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.ViceX" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#8E3FB8" Offset="0"/><GradientStop Color="#3E1A56" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.PandaMart" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#E8803A" Offset="0"/><GradientStop Color="#8A3E12" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.PhoneApps" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#2BB3A3" Offset="0"/><GradientStop Color="#0B4F49" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.TrueKeys" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1F9A8A" Offset="0"/><GradientStop Color="#0E4A43" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Menyoo" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4E9A3A" Offset="0"/><GradientStop Color="#244A1B" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Radio" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#D0496B" Offset="0"/><GradientStop Color="#661F33" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Modmee" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#7C6BD6" Offset="0"/><GradientStop Color="#352A73" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Achievements" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#C79225" Offset="0"/><GradientStop Color="#5F430C" Offset="1"/></LinearGradientBrush>
-    <LinearGradientBrush x:Key="Mod.VarIable" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#2F6DB5" Offset="0"/><GradientStop Color="#15315C" Offset="1"/></LinearGradientBrush>
+    <LinearGradientBrush x:Key="Mod.VarIable" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#7A8A99" Offset="0"/><GradientStop Color="#3A4550" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Sixm" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3FA37A" Offset="0"/><GradientStop Color="#1B4D3A" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Mod.Kerosene" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#D2622A" Offset="0"/><GradientStop Color="#672B0E" Offset="1"/></LinearGradientBrush>
 </ResourceDictionary>
