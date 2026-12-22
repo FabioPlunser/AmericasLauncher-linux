@@ -72,7 +72,8 @@ public partial class MainWindow
             new("Vodka", VodkaSavesFolder(), vodka ?? "Vodka's data folder (not set)", false, AutoSaveVodka, RunnerId: "vodka", RedirectedVodka: redirectedVodka != null),
             Runner("vodka-rdna", "Vodka-RDNA", FamilyDataFolder("vodka-rdna")),
             // Bogdy is started with its own profile, so its data folder is the one that profile passes to the game.
-            Runner("victory-bogdy", "VIctory - Bogdy", RuntimeBogdyProfile() is { } bogdy ? VodkaDataHome(bogdy) ?? Path.Combine(BogdyPackage.Root, "data") : Path.Combine(BogdyPackage.Root, "data")),
+            Runner("victory-bogdy", "VIctory - Bogdy", OperatingSystem.IsLinux() ? Path.Combine(BogdyPackage.Root, "data")   // MainWindow.Bogdy.cs starts it there
+                : RuntimeBogdyProfile() is { } bogdy ? VodkaDataHome(bogdy) ?? Path.Combine(BogdyPackage.Root, "data") : Path.Combine(BogdyPackage.Root, "data")),
             Runner("lmb", "Larp More Better", Path.Combine(LmbService.Root, "data")),
             Runner("revictory", "ReVIctory", Path.Combine(ReVIctoryLocalFolder, "data")),
             Runner("cnf:original", "Original CNF", Path.Combine(CnfOriginalFolder, "data"), AutoSaveCnf),

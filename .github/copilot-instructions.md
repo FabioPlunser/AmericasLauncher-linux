@@ -26,11 +26,12 @@ the new Windows code
 4. Something that cannot work on Linux (HDR, the NVIDIA driver profile, PowerShell installers) stays behind a check for Windows.
 5. Search for leftover markers: `grep -rnE '^(<<<<<<<|\|\|\|\|\|\|\||>>>>>>>)' src release-notes`
 
-Then both of these have to pass:
+Then all of these have to pass:
 
 ```
 dotnet build src/AmericasLauncher.Linux -c Release
 dotnet run --project tests/LinuxChecks -c Release
+dotnet run --project tests/UiChecks -c Release
 ```
 
 Say in the pull request what you could not test. No game can be started in CI.
