@@ -26,22 +26,22 @@ public partial class MainWindow
 
     private void ModPick_Checked_CheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (sender is Avalonia.Controls.Primitives.ToggleButton b && b.IsChecked == true) ModPick_Checked(sender, e);
+        if (Picked(sender)) ModPick_Checked(sender!, e);
     }
 
     private void SettingsRail_Checked_CheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (sender is Avalonia.Controls.Primitives.ToggleButton b && b.IsChecked == true) SettingsRail_Checked(sender, e);
+        if (Picked(sender)) SettingsRail_Checked(sender!, e);
     }
 
     private void SaveTab_Checked_CheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (sender is Avalonia.Controls.Primitives.ToggleButton b && b.IsChecked == true) SaveTab_Checked(sender, e);
+        if (Picked(sender)) SaveTab_Checked(sender!, e);
     }
 
     private void ModsTab_Checked_CheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (sender is Avalonia.Controls.Primitives.ToggleButton b && b.IsChecked == true) ModsTab_Checked(sender, e);
+        if (Picked(sender)) ModsTab_Checked(sender!, e);
     }
     private void SteamSwitch_Changed_CheckedChanged(object? sender, RoutedEventArgs e) => SteamSwitch_Changed(sender, e);
 

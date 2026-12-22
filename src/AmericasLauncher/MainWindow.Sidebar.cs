@@ -252,20 +252,21 @@ public partial class MainWindow
         foreach (var divider in new[] { NavPlayDivider, NavLibraryDivider, NavMoreDivider })
             divider.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
 
-        // Toolbar: a row when expanded, a column in the rail.
-        foreach (UIElement child in SidebarToolbar.Children)
-        {
-            var dock = collapsed ? Dock.Top : (ReferenceEquals(child, QuitButton) ? Dock.Right : Dock.Left);
-            DockPanel.SetDock(child, dock);
-            if (child is FrameworkElement fe) fe.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-        }
+        // Toolbar: a row when expanded, a column in the rail. It is a Grid, so margins place the buttons.
+        SidebarToolbar.Height = collapsed ? 148 : 36;
+        foreach (var button in new[] { GithubPageButton, DiscussionsButton, DiscordButton, QuitButton })
+            button.HorizontalAlignment = collapsed ? HorizontalAlignment.Center
+                : ReferenceEquals(button, QuitButton) ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        GithubPageButton.Margin = new Thickness(0);
+        DiscussionsButton.Margin = collapsed ? new Thickness(0, 36, 0, 0) : new Thickness(36, 0, 0, 0);
+        DiscordButton.Margin = collapsed ? new Thickness(0, 76, 0, 0) : new Thickness(78, 2, 0, 0);
+        QuitButton.Margin = collapsed ? new Thickness(0, 112, 0, 0) : new Thickness(0);
 
         foreach (var item in SidebarNavItems())
             SetNavItemCollapsed(item, collapsed);
 
         // Discord: in the rail, just the logo.
         DiscordButtonLabel.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        DiscordButton.Margin = collapsed ? new Thickness(0, 4, 0, 4) : new Thickness(6, 0, 0, 0);
 
         // Coffee: in the rail, just the cup centred in its tile.
         if (CoffeeButton.Content is StackPanel coffee && coffee.Children.Count > 1)

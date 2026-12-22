@@ -74,6 +74,7 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build src/AmericasLauncher.Linux -c Release
       - run: dotnet run --project tests/LinuxChecks -c Release
+      - run: dotnet run --project tests/UiChecks -c Release
 
   result:
     needs: [merge, build]

@@ -20,6 +20,18 @@ public partial class MainWindow
             BeginResizeDrag(Enum.Parse<WindowEdge>(edge), e);
     }
 
+    /// <summary>
+    /// True when a tab was chosen, not left. Avalonia reports the new tab before it clears the old one, so both would count
+    /// as chosen and both pages would show. The others of its group are cleared here first, as WPF does.
+    /// </summary>
+    private bool Picked(object? sender)
+    {
+        if (sender is not RadioButton { IsChecked: true } tab) return false;
+        foreach (var other in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(this).OfType<RadioButton>())
+            if (other != tab && other.GroupName == tab.GroupName && other.IsChecked == true) other.IsChecked = false;
+        return true;
+    }
+
     // WPF's Checked: Avalonia also raises this on uncheck, and before the group unchecks the previous page.
     private void Nav_IsCheckedChanged(object? sender, RoutedEventArgs e)
     {
