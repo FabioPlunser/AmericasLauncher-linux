@@ -1,0 +1,104 @@
+name: Sync with the Windows launcher
+
+# Every day: when the Windows launcher has a new release, its changes are merged into a branch and a pull request is
+# opened. No AI takes part in that. Merging the pull request makes the release (release.yml).
+#
+# Optional: with the secret COPILOT_TOKEN (a token of someone with GitHub Copilot, which may write to pull requests
+# here), Copilot is asked to solve conflicts and build errors. Without it, comment "@copilot ..." yourself.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-windows
+
+jobs:
+  # Only moves text around: nothing from the Windows repository runs in this job, which can write here.
+  merge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+      branch: ${{ steps.pr.outputs.branch }}
+      conflicts: ${{ steps.pr.outputs.conflicts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Merge the newest Windows release
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --state open --json url,headRefName --jq '[.[] | select(.headRefName | startswith("sync/"))][0].url // empty')
+          if [ -n "$open" ]; then echo "$open has to be merged or closed first."; exit 0; fi
+          release=$(tools/sync-from-windows.py --check)
+          if [ -z "$release" ]; then echo "Nothing new on Windows."; exit 0; fi
+          branch=sync/$release
+          if [ -n "$(git ls-remote --heads origin "$branch")" ]; then
+            echo "The branch $branch is there already, so its pull request was closed. Delete the branch to sync again."; exit 0
+          fi
+
+          code=0; tools/sync-from-windows.py --ref "$release" --report "$RUNNER_TEMP/report.md" || code=$?
+          [ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
+          printf '\nMerging this pull request releases %s for Windows, Arch and as an AppImage. `.github/copilot-instructions.md` says how to solve conflicts.\n' "$release" >> "$RUNNER_TEMP/report.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A
+          git commit -qm "feat(linux): sync with AmericasLauncher $release"
+          git push -q origin "$branch"
+          draft=(); [ "$code" = 0 ] || draft=(--draft)
+          url=$(gh pr create --base main --head "$branch" --title "Sync with AmericasLauncher $release" --body-file "$RUNNER_TEMP/report.md" "${draft[@]}")
+          { echo "pr=$url"; echo "branch=$branch"; echo "conflicts=$code"; } | tee -a "$GITHUB_OUTPUT"
+
+  # Pull requests made by a workflow do not start build.yml, so the merge is built here, without write access.
+  build:
+    needs: merge
+    if: needs.merge.outputs.pr && needs.merge.outputs.conflicts == '0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.merge.outputs.branch }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/AmericasLauncher.Linux -c Release
+      - run: dotnet run --project tests/LinuxChecks -c Release
+
+  result:
+    needs: [merge, build]
+    if: always() && needs.merge.outputs.pr
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    env:
+      PR: ${{ needs.merge.outputs.pr }}
+      BUILD: ${{ needs.build.result }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+    steps:
+      - name: Say how it went
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case $BUILD in
+            success) text="It builds and the Linux checks pass ([log]($RUN)). Start the launcher once before you merge." ;;
+            skipped) text="Not built, because there are conflicts to solve first." ;;
+            *) text="The build or the Linux checks fail: [log]($RUN)." ;;
+          esac
+          gh pr comment "$PR" --body "$text"
+      - name: Ask Copilot
+        if: env.COPILOT_TOKEN != '' && needs.build.result != 'success'
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+        run: gh pr comment "$PR" --body "@copilot Solve the merge conflicts and build errors of this sync, as .github/copilot-instructions.md says."

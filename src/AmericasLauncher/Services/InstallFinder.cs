@@ -30,9 +30,7 @@ public static class InstallFinder
 
     private static readonly (string Exe, string Id)[] NamedExes =
     {
-        ("vodka.exe", "vodka"), ("darner.exe", "nvidia"), ("foxhound.exe", "foxhound"),
-        ("MiniXS.exe", "minixs"),
-        
+        ("vodka.exe", "vodka"), ("darner.exe", "darner"), ("foxhound.exe", "foxhound"), ("MiniXS.exe", "minixs"),
     };
 
     // Folders that never hold a runner, or that would make the search take minutes.
@@ -58,7 +56,20 @@ public static class InstallFinder
         foreach (var (name, id) in NamedExes)
         {
             var exe = File.Exists(Path.Combine(folder, name)) ? Path.Combine(folder, name) : Path.Combine(release, name);
-            if (File.Exists(exe)) found.Add(new(id, RootOf(exe), exe));
+            if (!File.Exists(exe)) continue;
+            var root = RootOf(exe);
+            var resolved = id;
+            if (id == "vodka")
+            {
+                // Tell Vodka forks (e.g. vodka-rdna) apart from official Vodka when a git checkout is present.
+                var origin = ReadText(Path.Combine(root, ".git", "config"));
+                if (origin != "")
+                {
+                    var fork = gitUrls.FirstOrDefault(g => g.Key is "vodka-rdna" or "vodka" && Matches(origin, g.Value)).Key;
+                    if (fork != null) resolved = fork;
+                }
+            }
+            found.Add(new(resolved, root, exe));
         }
 
         var larp = Path.Combine(folder, "bin", "larp.exe");
@@ -71,9 +82,19 @@ public static class InstallFinder
         {
             var root = RootOf(victory);
             var origin = ReadText(Path.Combine(root, ".git", "config"));
-            var owner = origin == "" ? null : gitUrls.FirstOrDefault(g => g.Key != "vodka" && Matches(origin, g.Value)).Key;
+            var owner = origin == "" ? null : gitUrls.FirstOrDefault(g => g.Key is not ("vodka" or "vodka-rdna" or "kovak") && Matches(origin, g.Value)).Key;
             // One entry, not one per runner it could be: listing all of them claims installs that are not there.
             found.Add(new(owner ?? VictoryOwn, root, victory));
+        }
+
+        // A custom runner's program is usually named like its repository (tequila.exe). The names above are left to
+        // the runners they belong to.
+        foreach (var (id, url) in gitUrls.Where(g => IsCustom(g.Key)))
+        {
+            var name = RepositoryName(url) + ".exe";
+            if (name is ".exe" or "victory.exe" || NamedExes.Any(n => n.Exe.Equals(name, StringComparison.OrdinalIgnoreCase))) continue;
+            if (new[] { Path.Combine(release, name), Path.Combine(folder, name) }.FirstOrDefault(File.Exists) is { } exe)
+                found.Add(new(id, RootOf(exe), exe));
         }
         return found;
     }
@@ -88,11 +109,15 @@ public static class InstallFinder
         // target\release itself was picked: the checkout is two levels up.
         foreach (var dir in new[] { folder, RootOf(Path.Combine(folder, "x")) }.Concat(Children(folder)))
         {
-            var match = Identify(dir, gitUrls).FirstOrDefault(f => f.RunnerId == runnerId
-                || (f.RunnerId == VictoryOwn && VictorySlots(f).Contains(runnerId)));
+            var identified = Identify(dir, gitUrls);
+            var match = identified.FirstOrDefault(f => f.RunnerId == runnerId)
+                ?? identified.FirstOrDefault(f =>
+                    (f.RunnerId == VictoryOwn && VictorySlots(f).Contains(runnerId))
+                    // Prebuilt Vodka-RDNA releases ship vodka.exe without .git/config; honor the slot the player picked.
+                    || (runnerId is "vodka" or "vodka-rdna" && f.RunnerId is "vodka" or "vodka-rdna"));
             if (match != null) return match with { RunnerId = runnerId };
             // A custom runner's exe can have any runner's name: trust the slot the player is filling.
-            if (runnerId.StartsWith("custom", StringComparison.Ordinal) && dir == folder)
+            if (IsCustom(runnerId) && dir == folder)
             {
                 var exe = new[] { Path.Combine(dir, "target", "release", "victory.exe"), Path.Combine(dir, "victory.exe") }
                     .FirstOrDefault(File.Exists);
@@ -100,6 +125,48 @@ public static class InstallFinder
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// The programs a custom runner with another name could be, for the player to confirm: the .exe files of
+    /// target\release, else those of the folder itself, without installers, crash handlers, launchers and the game.
+    /// </summary>
+    public static IReadOnlyList<string> Programs(string folder)
+    {
+        foreach (var dir in new[] { Path.Combine(folder, "target", "release"), folder })
+        {
+            try
+            {
+                if (!Directory.Exists(dir)) continue;
+                var programs = Directory.EnumerateFiles(dir, "*.exe").Where(f => IsProgram(Path.GetFileName(f))).ToList();
+                if (programs.Count > 0) return programs;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* nothing to offer from it */ }
+        }
+        return [];
+    }
+
+    /// <summary>An installer, crash handler or updater that comes with a program.</summary>
+    internal static bool IsHelperExe(string name)
+    {
+        var n = name.ToLowerInvariant();
+        return n.StartsWith("unins") || n.StartsWith("vc_redist") || n.Contains("setup") || n.Contains("installer")
+               || n.Contains("crashpad") || n.Contains("crash_handler") || n.Contains("updater");
+    }
+
+    private static bool IsProgram(string name) => !IsHelperExe(name)
+        && !name.Contains("launcher", StringComparison.OrdinalIgnoreCase)
+        && !name.Equals("game_scarlett_master.exe", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsCustom(string runnerId) => runnerId.StartsWith("custom", StringComparison.Ordinal);
+
+    /// <summary>The last part of a repository's address without ".git": "tequila" for https://github.com/recompdev/tequila.</summary>
+    private static string RepositoryName(string url)
+    {
+        var name = url.Trim().TrimEnd('/');
+        name = name[(name.LastIndexOfAny(['/', ':']) + 1)..];
+        if (name.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+        return name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 ? name : "";
     }
 
     /// <summary>The checkout folder of an exe: above target\release when it was built there, else the exe's folder.</summary>
@@ -201,7 +268,8 @@ public static class InstallFinder
     {
         var build = ReadText(Path.Combine(folder, "BUILD.txt"));
         if (build.StartsWith("LarpCity", StringComparison.OrdinalIgnoreCase)) return CnfCommunity;
-        if (build.Contains("iceboerg00/larp-amd", StringComparison.OrdinalIgnoreCase)) return CnfAmd;
+        if (build.Contains("iceboerg00/larp-amd", StringComparison.OrdinalIgnoreCase)
+            || build.Contains("iceboerg00--larp-amd", StringComparison.OrdinalIgnoreCase)) return CnfAmd;
         // The launcher keeps the original CNF-Larp in a folder of that name.
         return Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)).Equals("CNF-Larp", StringComparison.OrdinalIgnoreCase)
             ? CnfOriginal

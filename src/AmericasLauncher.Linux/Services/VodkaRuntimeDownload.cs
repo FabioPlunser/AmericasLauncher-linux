@@ -29,8 +29,9 @@ internal static class VodkaRuntimeDownload
     }
 
     /// <summary>The components the script offers. Throws when the script is not laid out as expected, so nothing
-    /// is downloaded on a guess.</summary>
-    internal static Dictionary<string, Component> Parse(string script)
+    /// is downloaded on a guess. With <paramref name="only"/>, the other components are not looked at: a new one with
+    /// another layout does not stop the rest.</summary>
+    internal static Dictionary<string, Component> Parse(string script, IReadOnlyCollection<string>? only = null)
     {
         script = script.Replace("\r", "");
         var variables = Regex.Matches(script, @"^\$(\w+) = '([^']*)'$", RegexOptions.Multiline)
@@ -44,6 +45,8 @@ internal static class VodkaRuntimeDownload
         {
             var key = block.Groups[1].Value;
             var body = block.Groups[2].Value;
+            if (only != null && !only.Contains(key, StringComparer.OrdinalIgnoreCase)) continue;
+            if (IsLatestShaders(body)) continue;   // no pinned files: LatestShadersAsync
             string? Field(string name)
             {
                 var m = Regex.Match(body, @"^\s+" + name + @" = (?:'([^']*)'|""([^""]*)""|\$(\w+))\s*$", RegexOptions.Multiline);
@@ -102,8 +105,18 @@ internal static class VodkaRuntimeDownload
     internal static async Task DownloadAsync(string scriptPath, IEnumerable<string> keys, string destination,
         Action<string> log, CancellationToken ct = default)
     {
-        var all = Parse(await File.ReadAllTextAsync(scriptPath, ct));
-        foreach (var key in keys.Distinct(StringComparer.OrdinalIgnoreCase))
+        var script = await File.ReadAllTextAsync(scriptPath, ct);
+        var wanted = keys.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var shaders = wanted.FirstOrDefault(k => k.Equals("Shaders", StringComparison.OrdinalIgnoreCase));
+        if (shaders != null && Regex.Match(script.Replace("\r", ""), @"^    Shaders = @\{\n(.*?)^    \}$",
+                RegexOptions.Multiline | RegexOptions.Singleline) is { Success: true } block && IsLatestShaders(block.Groups[1].Value))
+        {
+            await LatestShadersAsync(destination, log, ct);
+            wanted.Remove(shaders);
+        }
+        if (wanted.Count == 0) return;
+        var all = Parse(script, wanted);
+        foreach (var key in wanted)
         {
             if (!all.TryGetValue(key, out var component)) throw Unreadable($"it has no component {key}");
             var folder = Path.Combine(destination, component.Folder);
@@ -160,6 +173,96 @@ internal static class VodkaRuntimeDownload
                 try { Directory.Delete(stage, recursive: true); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* left in the temp folder */ }
             }
+        }
+    }
+
+    private static bool IsLatestShaders(string body) =>
+        Regex.IsMatch(body, @"^\s+LatestOgVodka = \$true\s*$", RegexOptions.Multiline);
+
+    private const string LatestVodka = "https://github.com/skuza-oss/vodka/releases/latest/download/";
+
+    /// <summary>
+    /// Vodka-RDNA's Shaders: the shader-replace folder of Vodka's newest release, checked against the SHA256SUMS.txt of
+    /// that release. Files of the previous pack (shader-pack-manifest.json) that the new one lacks are removed.
+    /// </summary>
+    private static async Task LatestShadersAsync(string destination, Action<string> log, CancellationToken ct)
+    {
+        var folder = Path.Combine(destination, "shader-replace");
+        var manifest = Path.Combine(destination, "shader-pack-manifest.json");
+        var stage = Directory.CreateTempSubdirectory("larp-runtimes-").FullName;
+        try
+        {
+            var sums = Path.Combine(stage, "SHA256SUMS.txt");
+            await Fetch(LatestVodka + "SHA256SUMS.txt", sums, ct);
+            var hash = File.ReadLines(sums).Select(l => Regex.Match(l, @"^([0-9A-Fa-f]{64})\s+\*?vodka-win64\.zip\s*$"))
+                .FirstOrDefault(m => m.Success)?.Groups[1].Value.ToLowerInvariant()
+                ?? throw new InvalidDataException("Vodka's SHA256SUMS.txt does not list vodka-win64.zip.");
+
+            var previous = ReadManifest(manifest);
+            if (previous.Hash == hash && previous.Files.Count > 0)
+            {
+                var same = true;
+                foreach (var (name, sha) in previous.Files) same = same && await Matches(Path.Combine(folder, name), sha, ct);
+                if (same) { log($"Vodka's replacement shaders are already verified in '{folder}'."); return; }
+            }
+
+            log("Downloading Vodka's newest replacement shaders...");
+            var archive = Path.Combine(stage, "archive.part");
+            await Fetch(LatestVodka + "vodka-win64.zip", archive, ct);
+            if (!await Matches(archive, hash, ct)) throw new InvalidDataException("Vodka's release archive failed verification.");
+
+            var staged = Directory.CreateDirectory(Path.Combine(stage, "files")).FullName;
+            var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            using (var zip = ZipFile.OpenRead(archive))
+                foreach (var entry in zip.Entries)
+                {
+                    var m = Regex.Match(entry.FullName.Replace('\\', '/'), @"^shader-replace/([0-9A-Za-z_-][0-9A-Za-z._-]*)$");
+                    if (!m.Success || m.Groups[1].Value.Contains("..")) continue;
+                    var file = Path.Combine(staged, m.Groups[1].Value);
+                    entry.ExtractToFile(file, overwrite: true);
+                    await using var stream = File.OpenRead(file);
+                    files[m.Groups[1].Value] = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct)).ToLowerInvariant();
+                }
+            if (!files.Keys.Any(n => n.EndsWith(".dxil", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("Vodka's release has no replacement shaders.");
+
+            Directory.CreateDirectory(folder);
+            foreach (var name in files.Keys)
+            {
+                var part = Path.Combine(folder, name + ".part");
+                try
+                {
+                    File.Copy(Path.Combine(staged, name), part, overwrite: true);
+                    File.Move(part, Path.Combine(folder, name), overwrite: true);
+                }
+                finally { File.Delete(part); }
+            }
+            foreach (var old in previous.Files.Keys.Where(n => !files.ContainsKey(n))) File.Delete(Path.Combine(folder, old));
+            await File.WriteAllTextAsync(manifest, System.Text.Json.JsonSerializer.Serialize(
+                new { tag = "latest", archiveSha256 = hash, files }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), ct);
+            log($"Installed {files.Count} replacement shader files into '{folder}'.");
+        }
+        finally
+        {
+            try { Directory.Delete(stage, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* left in the temp folder */ }
+        }
+    }
+
+    private static (string Hash, Dictionary<string, string> Files) ReadManifest(string path)
+    {
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!File.Exists(path)) return ("", files);
+        try
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            foreach (var f in json.RootElement.GetProperty("files").EnumerateObject())
+                if (Path.GetFileName(f.Name) == f.Name && f.Name is not ("" or "." or "..")) files[f.Name] = f.Value.GetString() ?? "";
+            return (json.RootElement.GetProperty("archiveSha256").GetString()?.ToLowerInvariant() ?? "", files);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return ("", new Dictionary<string, string>(StringComparer.Ordinal));
         }
     }
 }

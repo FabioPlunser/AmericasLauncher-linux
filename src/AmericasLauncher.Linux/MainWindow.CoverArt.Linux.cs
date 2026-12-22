@@ -12,25 +12,27 @@ public partial class MainWindow
 {
     private const double ArtFeather = 0.26;   // the share of the picture that fades in from the banner's solid colour
     private bool _keyArtApplied;
+    private Bitmap? _keyArtCover;
 
     private void ApplyKeyArt(Bitmap cover)
     {
         if (_keyArtApplied) return;
         _keyArtApplied = true;
+        _keyArtCover = cover;
 
-        foreach (var view in new Control[] { LaunchView, CnfView, NvidiaView })
+        foreach (var view in new Control[] { RunnerView, DarnerView })
             view.Resources["Surface.BannerContent"] = Brushes.Transparent;
         AddKeyArt(LaunchBanner, LaunchBannerText, cover);
         AddKeyArt(CnfBanner, CnfBannerText, cover);
-        AddKeyArt(NvidiaBanner, NvidiaBannerText, cover);
-        LaunchRail.Background = Solid(0x14, 0x12, 0x1A);
-        CnfRail.Background = Solid(0x14, 0x12, 0x1A);
+        AddKeyArt(DarnerBanner, DarnerBannerText, cover);
+        RunnerRail.Background = Solid(0x14, 0x12, 0x1A);
 
         AddPortrait(CnfCardVodkaIcon, CnfCardVodkaTint, "vodka");
+        AddPortrait(CnfCardVodkaRdnaIcon, CnfCardVodkaRdnaTint, "vodka-rdna");
         AddPortrait(CnfCardCommunityIcon, CnfCardCommunityTint, "cnf-community");
         AddPortrait(CnfCardAmdIcon, CnfCardAmdTint, "cnf-amd");
-        AddPortrait(CnfCardGimzzyIcon, CnfCardGimzzyTint, "cnf-gimzzy");
-        AddPortrait(CnfCardOriginalIcon, CnfCardOriginalTint, "cnf-original");
+        AddPortrait(CnfCardLmbIcon, CnfCardLmbTint, "revictory");
+        AddPortrait(CnfCardBogdyIcon, CnfCardBogdyTint, "foxhound");
         UpdateCnfCards();   // the states were set before the portraits were there
     }
 
@@ -38,7 +40,7 @@ public partial class MainWindow
 
     /// <summary>The whole picture at the banner's right, at the banner's height, fading into a solid ground that carries
     /// the text. A banner too narrow for both shows the picture only as a faint background.</summary>
-    private static void AddKeyArt(Border banner, Control text, Bitmap cover)
+    internal static void AddKeyArt(Border banner, Control text, Bitmap cover)
     {
         var art = new Border
         {
@@ -139,8 +141,8 @@ public static class CoverPortraits
 
     private static readonly Dictionary<string, int> Known = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["custom"] = 0, ["custom2"] = 1, ["custom3"] = 9, ["nvidia"] = 2, ["sandbar"] = 3, ["victory-bogdy"] = 7,
-        ["vodka"] = 5, ["foxhound"] = 4, ["revictory"] = 8,
+        ["custom"] = 0, ["custom2"] = 1, ["custom3"] = 9, ["darner"] = 2, ["sandbar"] = 3, ["victory-bogdy"] = 7,
+        ["vodka"] = 5, ["vodka-rdna"] = 9, ["foxhound"] = 4, ["revictory"] = 8,
         ["cnf-community"] = 6, ["cnf-amd"] = 9, ["cnf-gimzzy"] = 10, ["cnf-original"] = 0,
     };
 

@@ -10,10 +10,11 @@ namespace AmericasLauncher.Services;
 
 /// <summary>
 /// truekeys (github.com/FiveNine/truekeys): keyboard and mouse controls for the console build of a game. A release
-/// zip holds truekeys-installer.exe and truekeys.dll (they must stay together). The installer does the install and the
-/// uninstall; the launcher downloads the zip, checks it against the release's SHA-256 list when there is one, extracts
-/// it and runs the installer. On Linux the release has a native installer in one file, truekeys-installer, used
-/// instead of the Windows zip.
+/// zip holds truekeys.exe (the app, which also installs and uninstalls with --install / --uninstall) and truekeys.dll
+/// (they must stay together, in one folder). The launcher downloads the zip, checks it against the release's SHA-256
+/// list when there is one, extracts it and runs truekeys.exe from the command line.
+/// On Linux the release has a native program in one file, truekeys (up to 0.5.2: truekeys-installer), used instead of the
+/// Windows zip. It takes the same command line.
 /// </summary>
 public static class TrueKeysService
 {
@@ -21,7 +22,7 @@ public static class TrueKeysService
     public const string ReleasesUrl = "https://github.com/FiveNine/truekeys/releases";
     private const string ApiList = "https://api.github.com/repos/FiveNine/truekeys/releases?per_page=10";
 
-    private static readonly Regex ZipAsset = new(OperatingSystem.IsLinux() ? "^truekeys-installer$" : @"^truekeys-.+-windows\.zip$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex ZipAsset = new(OperatingSystem.IsLinux() ? "^truekeys(-installer)?$" : @"^truekeys-.+-windows\.zip$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex SumsAsset = new(@"sha-?256", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex HashLine = new(@"^\s*([0-9a-fA-F]{64})\s+\*?(.+?)\s*$", RegexOptions.CultureInvariant);
 
@@ -72,7 +73,7 @@ public static class TrueKeysService
     }
 
     /// <summary>
-    /// Makes sure the release is downloaded, checked and extracted, and returns the path of truekeys-installer.exe.
+    /// Makes sure the release is downloaded, checked and extracted, and returns the path of truekeys.exe.
     /// Throws <see cref="UnverifiedReleaseException"/> when there is no hash list and <paramref name="allowUnverified"/> is false.
     /// </summary>
     public static async Task<string> PrepareAsync(Release release, bool allowUnverified = false, CancellationToken ct = default)
@@ -120,11 +121,11 @@ public static class TrueKeysService
         File.Delete(zip);
 
         return FindInstaller(pkg)
-            ?? throw new InvalidOperationException("truekeys-installer.exe was not found in the zip.");
+            ?? throw new InvalidOperationException("truekeys.exe (with truekeys.dll beside it) was not found in the zip.");
     }
 
     /// <summary>
-    /// The Linux installer. It is checked the way the other downloads are: against the SHA-256 GitHub or the release
+    /// The Linux program. It is checked the way the other downloads are: against the SHA-256 GitHub or the release
     /// notes give for it, and the player is asked when there is none.
     /// </summary>
     private static async Task<string> PrepareNativeAsync(Release release, string dir, string pkg, CancellationToken ct)
@@ -138,14 +139,14 @@ public static class TrueKeysService
         }
         await DownloadCheck.EnsureFileAsync(Http, release.ZipUrl, part, ct);
         Directory.CreateDirectory(pkg);
-        var installer = Path.Combine(pkg, "truekeys-installer");
+        var installer = Path.Combine(pkg, release.ZipName);
         File.Move(part, installer, true);
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(installer, File.GetUnixFileMode(installer) | UnixFileMode.UserExecute);
         return installer;
     }
 
-    /// <summary>An installer from an earlier download, if one is still on disk (uninstall works without a download).</summary>
+    /// <summary>An exe from an earlier download, if one is still on disk (uninstall works without a download).</summary>
     public static string? FindAnyInstaller()
     {
         if (!Directory.Exists(Root)) return null;
@@ -155,10 +156,14 @@ public static class TrueKeysService
             .FirstOrDefault(p => p != null);
     }
 
+    /// <summary>truekeys.exe in the extracted package, only when truekeys.dll sits beside it (the app needs both).</summary>
     private static string? FindInstaller(string folder)
     {
         if (!Directory.Exists(folder)) return null;
-        return Directory.EnumerateFiles(folder, OperatingSystem.IsLinux() ? "truekeys-installer" : "truekeys-installer*.exe", SearchOption.AllDirectories).FirstOrDefault();
+        if (OperatingSystem.IsLinux())
+            return Directory.EnumerateFiles(folder).FirstOrDefault(f => ZipAsset.IsMatch(Path.GetFileName(f)));
+        return Directory.EnumerateFiles(folder, "truekeys.exe", SearchOption.AllDirectories)
+            .FirstOrDefault(exe => File.Exists(Path.Combine(Path.GetDirectoryName(exe)!, "truekeys.dll")));
     }
 
     private static string? ExpectedHash(string sums, string fileName)

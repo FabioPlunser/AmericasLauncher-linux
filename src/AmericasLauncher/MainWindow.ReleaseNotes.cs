@@ -57,10 +57,27 @@ public partial class MainWindow
         catch { /* release notes are optional */ }
     }
 
-    /// <summary>Newest first. The Linux launcher has its own releases (0.x) and also carries the Windows ones it was
-    /// ported from, which have higher numbers: its own lead.</summary>
+    /// <summary>Newest first. Linux releases carry the Windows version they match; the old 0.x ones come last.</summary>
     private static List<ReleaseNote> NewestFirst(IEnumerable<ReleaseNote> notes) =>
-        notes.OrderByDescending(n => OperatingSystem.IsLinux() && n.Version.Major == 0).ThenByDescending(n => n.Version).ToList();
+        notes.OrderByDescending(n => n.Version).ToList();
+
+    private void RefreshReleaseNotesTheme()
+    {
+        if (!_releaseNotesLoaded) return;
+        var selectedTag = (ReleaseVersionList.SelectedItem as ListBoxItem)?.Tag as ReleaseNote;
+        FillReleaseList();
+        if (selectedTag != null)
+        {
+            foreach (var item in ReleaseVersionList.Items)
+            {
+                if (item is ListBoxItem lbi && lbi.Tag is ReleaseNote note && note.Tag == selectedTag.Tag)
+                {
+                    ReleaseVersionList.SelectedItem = lbi;
+                    break;
+                }
+            }
+        }
+    }
 
     // Version lines newest first; the first real entry is selected.
     private void FillReleaseList()
@@ -554,7 +571,7 @@ public partial class MainWindow
 
     private Border ReleaseTag(string text, string kind, double left = 8) => new()
     {
-        Background = kind == "Accent" ? (Brush)new BrushConverter().ConvertFromString("#2626BBFF")! : ThemeBrushes.Get("Surface.Elevated"),
+        Background = ThemeBrushes.Get(kind == "Accent" ? "Badge.InfoSurface" : "Surface.Elevated"),
         CornerRadius = new CornerRadius(5),
         Padding = new Thickness(6, 1, 6, 2),
         Margin = new Thickness(left, 0, 0, 0),

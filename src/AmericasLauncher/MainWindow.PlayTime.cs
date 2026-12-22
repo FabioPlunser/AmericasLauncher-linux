@@ -44,6 +44,7 @@ public partial class MainWindow
         _playRuns.TryAdd(key, new PlayRun(name, now));
         PlayTimeCount(key, now);
         UpdatePlayTimeViews();
+        SessionStarted(key);
         if (_playTimer == null)
         {
             _playTimer = new DispatcherTimer { Interval = PlayTick };
@@ -59,8 +60,11 @@ public partial class MainWindow
         var now = Stopwatch.GetTimestamp();
         PlayTimeCount(key, now);
         _playRuns.Remove(key);
+        _gameEnded[key] = Stopwatch.GetTimestamp();
+        EndSharedPlay(key);
         if (_playRuns.Count == 0) StopPlayTracking();
         SavePlayTime();
+        SessionEnded(key);
         SaveBackupAfterGame();   // the game's last save is backed up a few seconds later (MainWindow.SaveBackup.cs)
         var total = _config.PlayTime.TryGetValue(key, out var entry) ? entry.Seconds : 0;
         return $"Played {FormatPlayTime(run.Seconds)} this time, {FormatPlayTime(total)} in all.";

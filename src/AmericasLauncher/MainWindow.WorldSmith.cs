@@ -27,7 +27,10 @@ public partial class MainWindow
     private const string WorldSmithKeyVictory = "VIctory";
     private const string WorldSmithKeyCommunity = "Community";
     private const string WorldSmithKeyAmd = "AMD";
+    private const string WorldSmithKeyLmb = "LMB";
     private const string WorldSmithKeyVodka = "Vodka";
+    private const string WorldSmithKeyVodkaRdna = "Vodka-RDNA";
+    private const string WorldSmithKeyBogdy = "VIctory - Bogdy";
 
     private string? _wsLatestTag;   // null until "Check for updates" (or Install) has read the release
     private string? _wsLatestUrl;
@@ -37,22 +40,28 @@ public partial class MainWindow
     {
         WorldSmithKeyDarner => "Darner",
         WorldSmithKeyCommunity => "Larpcity (Community)",
+        WorldSmithKeyLmb => "Larp More Better",
         WorldSmithKeyAmd => "Larp-AMD",
         WorldSmithKeyVodka => "Vodka",
+        WorldSmithKeyVodkaRdna => "Vodka-RDNA",
+        WorldSmithKeyBogdy => "VIctory - Bogdy",
         _ => "VIctory Based Runners"
     };
 
-    private static string WorldSmithModsFolder(string key) => key switch
+    private string WorldSmithModsFolder(string key) => key switch
     {
         WorldSmithKeyDarner => Path.Combine(VictoryHome(), "mods"),
         WorldSmithKeyCommunity => CnfCommunityModsPath,
+        WorldSmithKeyLmb => LmbModsPath,
         WorldSmithKeyAmd => CnfAmdModsPath,
-        WorldSmithKeyVodka => RunnerService.VodkaModsDirectory,
+        WorldSmithKeyVodka => RunnerService.VodkaModsFor(_profiles.FirstOrDefault(p => p.Id == "vodka")),
+        WorldSmithKeyVodkaRdna => RunnerService.VodkaModsFor(_profiles.FirstOrDefault(p => p.Id == "vodka-rdna")),
+        WorldSmithKeyBogdy => Path.Combine(BogdyPackage.Root, "mods"),
         _ => Path.Combine(VictoryBasedHome(), "mods")
     };
 
     private List<string> WorldSmithInstalledRunners() =>
-        new[] { WorldSmithKeyDarner, WorldSmithKeyVictory, WorldSmithKeyVodka, WorldSmithKeyCommunity, WorldSmithKeyAmd }
+        new[] { WorldSmithKeyDarner, WorldSmithKeyVictory, WorldSmithKeyBogdy, WorldSmithKeyVodka, WorldSmithKeyVodkaRdna, WorldSmithKeyCommunity, WorldSmithKeyLmb, WorldSmithKeyAmd }
             .Where(k => _config.WorldSmithInstalled.ContainsKey(k)).ToList();
 
     private void RefreshWorldSmithPanel()
@@ -171,28 +180,38 @@ public partial class MainWindow
     }
 
     /// <summary>Asks which runner(s) to install into. Installed runners start checked. Null when cancelled.</summary>
+    /// <summary>A runner counts as installed when its mods folder's parent (the runner folder) exists.</summary>
+    private bool WorldSmithRunnerReady(string key)
+    {
+        var parent = Path.GetDirectoryName(WorldSmithModsFolder(key));
+        return !string.IsNullOrEmpty(parent) && Directory.Exists(parent);
+    }
+
     private List<string>? WorldSmithAskRunners(List<string> preselected)
     {
         CheckBox RunnerBox(string label, string key) => new()
         {
             Content = label,
-            IsChecked = preselected.Contains(key),
+            IsChecked = preselected.Contains(key) && WorldSmithRunnerReady(key),
+            IsEnabled = WorldSmithRunnerReady(key),
             Margin = new Thickness(0, 0, 0, 8),
             FontSize = 13,
             Foreground = ThemeBrushes.Get("Text.Primary")
         };
         var darnerBox = RunnerBox("Darner", WorldSmithKeyDarner);
-        var victoryBox = RunnerBox("VIctory Based Runners", WorldSmithKeyVictory);
+        var bogdyBox = RunnerBox("VIctory - Bogdy", WorldSmithKeyBogdy);
         var vodkaBox = RunnerBox("Vodka", WorldSmithKeyVodka);
+        var vodkaRdnaBox = RunnerBox("Vodka-RDNA", WorldSmithKeyVodkaRdna);
         var communityBox = RunnerBox("Larpcity (Community)", WorldSmithKeyCommunity);
+        var lmbBox = RunnerBox("Larp More Better", WorldSmithKeyLmb);
         var amdBox = RunnerBox("Larp-AMD", WorldSmithKeyAmd);
         var ok = new Button { Content = "Install", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 8, 18, 8), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
-        var win = NewDialog("World Smith Trainer VI", 460, 410);
+        var win = NewDialog("World Smith Trainer VI", 460, 510);
         var picked = false;
         ok.Click += (_, _) =>
         {
-            if (darnerBox.IsChecked != true && victoryBox.IsChecked != true && vodkaBox.IsChecked != true && communityBox.IsChecked != true && amdBox.IsChecked != true)
+            if (darnerBox.IsChecked != true && bogdyBox.IsChecked != true && vodkaBox.IsChecked != true && vodkaRdnaBox.IsChecked != true && communityBox.IsChecked != true && lmbBox.IsChecked != true && amdBox.IsChecked != true)
             {
                 LocBox.Show(win, "Choose at least one runner.", "World Smith Trainer VI", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -204,9 +223,11 @@ public partial class MainWindow
         {
             Txt("Install worldsmith.dll into:", 14, "Text.Heading"),
             darnerBox,
-            victoryBox,
+            bogdyBox,
             vodkaBox,
+            vodkaRdnaBox,
             communityBox,
+            lmbBox,
             amdBox
         }, ok, cancel);
         win.ShowDialog();
@@ -214,9 +235,11 @@ public partial class MainWindow
 
         var chosen = new List<string>();
         if (darnerBox.IsChecked == true) chosen.Add(WorldSmithKeyDarner);
-        if (victoryBox.IsChecked == true) chosen.Add(WorldSmithKeyVictory);
+        if (bogdyBox.IsChecked == true) chosen.Add(WorldSmithKeyBogdy);
         if (vodkaBox.IsChecked == true) chosen.Add(WorldSmithKeyVodka);
+        if (vodkaRdnaBox.IsChecked == true) chosen.Add(WorldSmithKeyVodkaRdna);
         if (communityBox.IsChecked == true) chosen.Add(WorldSmithKeyCommunity);
+        if (lmbBox.IsChecked == true) chosen.Add(WorldSmithKeyLmb);
         if (amdBox.IsChecked == true) chosen.Add(WorldSmithKeyAmd);
         return chosen;
     }
@@ -326,7 +349,7 @@ public partial class MainWindow
         try
         {
             var targets = chosen.ToDictionary(key => key, WorldSmithModsFolder);
-            using var dll = await ModPackage.DownloadAsync(NvidiaHttp, url);
+            using var dll = await ModPackage.DownloadAsync(DownloadHttp, url);
             foreach (var (key, folder) in targets)
             {
                 try

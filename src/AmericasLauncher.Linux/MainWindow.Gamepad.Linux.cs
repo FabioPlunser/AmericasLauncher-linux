@@ -27,8 +27,8 @@ public partial class MainWindow
     // In visual order, top to bottom.
     private IEnumerable<RadioButton> NavButtons() => new[]
     {
-        HomeNavButton, ReleaseNotesNavButton, LaunchNavButton, CnfNavButton, NvidiaNavButton,
-        SaveNavButton, SaveBackupNavButton, ModsNavButton, PortStatusNavButton, SettingsNavButton,
+        HomeNavButton, ReleaseNotesNavButton, LaunchNavButton, CnfNavButton, DarnerNavButton,
+        SaveNavButton, ModsNavButton, PortStatusNavButton, SettingsNavButton,
     };
 
     private static Control? Focused(TopLevel top) => top.FocusManager?.GetFocusedElement() as Control;

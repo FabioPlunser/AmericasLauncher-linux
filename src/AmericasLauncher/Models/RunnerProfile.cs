@@ -93,6 +93,12 @@ public sealed class RunnerProfile : INotifyPropertyChanged
     /// <summary>The three Custom Runner slots: their names can be changed on the Launch page.</summary>
     [JsonIgnore]
     public bool IsCustom => Id.StartsWith("custom", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A Custom Runner built from a VODKA repository (its name contains "vodka"): it takes --console like Vodka.</summary>
+    [JsonIgnore]
+    public bool IsCustomVodka => IsCustom
+        && GitUrl.TrimEnd('/').Split('/')[^1].Contains("vodka", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Starred on the Launch page (from AppConfig.FavoriteRunnerIds; set when the list is built).</summary>
     private bool _isFavorite;
 
@@ -118,10 +124,12 @@ public sealed class RunnerProfile : INotifyPropertyChanged
     /// them. Darner is installed, started and set up by its own page (Launch > Darner) and is listed on Launch too;
     /// FoxHound and ReVIctory have no page and are handled on the Launch page alone.
     /// </summary>
-    [JsonIgnore] public bool IsPageRunner => Id.Equals("nvidia", StringComparison.OrdinalIgnoreCase)
+    [JsonIgnore] public bool IsPageRunner => Id.Equals("darner", StringComparison.OrdinalIgnoreCase)
         || Id.Equals("foxhound", StringComparison.OrdinalIgnoreCase)
         || Id.Equals("revictory", StringComparison.OrdinalIgnoreCase)
-        || Id.Equals("minixs", StringComparison.OrdinalIgnoreCase);
+        || Id.Equals("minixs", StringComparison.OrdinalIgnoreCase)
+        || Id.Equals("cnf-original", StringComparison.OrdinalIgnoreCase)
+        || Id.Equals("cnf-gimzzy", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Who made it, shown after the name on the Launch page ("  by ..."). Empty for most runners.</summary>
     [JsonIgnore] public string Author { get; set; } = "";

@@ -48,6 +48,8 @@ public partial class MainWindow
         CnfRunnerSettings.Items.Clear();
         CnfRunnerSettings.Visibility = Visibility.Collapsed;
         CnfOtherExpander.Visibility = Visibility.Collapsed;
+        CnfLaunchPanel.Children.Clear();
+        CnfLaunchExpander.Visibility = Visibility.Collapsed;
         try
         {
             var title = CnfTitleFolder();
@@ -66,6 +68,7 @@ public partial class MainWindow
                 packageSetsRate = AddLarpCityPackageSettings(tabs, title);
                 if (canEdit) AddLarpCityInputAndMenu(title!, tabs);
             }
+            AddLaunchOptions(tabs);
             if (canEdit) AddTitleSettings(file!, tabs, packageSetsRate);
             if (tabs != null)
             {
@@ -73,6 +76,7 @@ public partial class MainWindow
                 CnfRunnerSettings.Visibility = Visibility.Visible;
             }
             CnfOtherExpander.Visibility = CnfOtherPanel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            CnfLaunchExpander.Visibility = CnfLaunchPanel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -81,6 +85,29 @@ public partial class MainWindow
         Localizer.Apply(CnfPicturePanel);
         Localizer.Apply(CnfRunnerSettings);
         Localizer.Apply(CnfOtherPanel);
+        Localizer.Apply(CnfLaunchPanel);
+    }
+
+    /// <summary>
+    /// Every key of the package's options.ini (what series-x.cmd and series-s.cmd start the game with), with the values its
+    /// comment names. Larpcity's frame rate and streaming budget keep their own controls in the tabs; its other keys and all of
+    /// Larp-AMD's and Gimzzy's are added here, so a key a new package adds is shown without a launcher update.
+    /// </summary>
+    private void AddLaunchOptions(LarpCitySettingsTabs? tabs)
+    {
+        var file = Path.Combine(CnfFolderPath, "options.ini");
+        if (!File.Exists(file)) return;
+        foreach (var option in CnfLaunchOptions.Read(File.ReadAllText(file)))
+        {
+            if (tabs != null && option.Key.ToLowerInvariant() is "frame_rate" or "stream_budget") continue;
+            var panel = tabs?.For(option.Key) ?? CnfLaunchPanel;
+            var hint = "options.ini, read at each launch. " + option.Hint;
+            var save = CnfWriter(file, "", option.Key, option.Value, StringComparison.OrdinalIgnoreCase);
+            if (option.FreeForm)
+                AddField(panel, option.Label, hint, option.Value, v => save(v.Length == 0 ? option.Choices.FirstOrDefault() ?? v : v), option.Choices);
+            else
+                AddChoice(panel, LarpCitySettings.Choice(option.Key, option.Label, hint, option.Choices), option.Value, save);
+        }
     }
 
     private void AddTitleSettings(string file, LarpCitySettingsTabs? tabs, bool packageSetsRate)
@@ -88,10 +115,12 @@ public partial class MainWindow
         var rows = ReadCnfRows(file);
         var legacy = CnfSettings.Picture.Select(s => ("picture", s)).Concat(CnfSettings.Untested.Select(s => ("untested", s)));
         var definitions = legacy.ToDictionary(pair => (pair.Item1, pair.s.Key), pair => pair.s);
-        if (tabs != null && rows.Any(r => r.Setting != null))
+        if (rows.Any(r => r.Setting != null))
         {
-            // The installed title's annotated entries supply both the vocabulary and the choices.
-            // A known entry whose comments were removed can still use its legacy definition.
+            // The installed title's annotated entries supply both the vocabulary and the choices, for every larp-based
+            // runner (Larpcity, Larp-AMD, Original CNF, Gimzzy): each one shows exactly the options its own build has.
+            // A known entry whose comments were removed can still use its legacy definition. The legacy list is only
+            // used as it is when the file has no annotations (an older build) or does not exist yet.
             definitions.Clear();
             var fallback = legacy.ToDictionary(pair => (pair.Item1, pair.s.Key), pair => pair.s);
             foreach (var row in rows)
@@ -105,10 +134,12 @@ public partial class MainWindow
         foreach (var ((section, key), setting) in definitions)
         {
             if (packageSetsRate && key == "frame_rate") continue;
+            // Gimzzy starts the game at the resolution set above the settings (LARP_RESOLUTION), which wins over the file.
+            if (CnfActive == CnfRunner.Gimzzy && key == "resolution") continue;
             var panel = tabs?.For(key, section) ?? (section == "picture" ? CnfPicturePanel : CnfOtherPanel);
             var stored = rows.LastOrDefault(r => r.Section == section && r.Key == key)?.Value;
             var save = CnfWriter(file, section, key, stored);
-            if (section == "layer" && key == "pipeline_cache_dir")
+            if (setting.FreeForm || (section == "layer" && key == "pipeline_cache_dir"))
                 AddField(panel, setting.Label, setting.Hint, stored ?? "default", v => save(v.Length == 0 ? "default" : v));
             else
                 AddChoice(panel, setting, stored, save);
@@ -157,8 +188,9 @@ public partial class MainWindow
         LabelCnfInput(picker, monitorLabel);
         if (TryFindResource("ModernComboBox") is Style pickerStyle) picker.Style = pickerStyle;
         pickerRow.Children.Add(picker);
-        var monitorNotice = new TextBlock { Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap,
+        var monitorNotice = new TextBlock { TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
+        monitorNotice.SetResourceReference(TextBlock.ForegroundProperty, "Text.Heading");
         pickerRow.Children.Add(monitorNotice);
         var updating = false;
         var peakField = NitsField("Peak luminance (nits)", 200, 10000, () => hdr.PeakNits, n => Save(hdr with { PeakNits = n }));
@@ -351,7 +383,16 @@ public partial class MainWindow
             var assigned = packageVariable == null ? null : System.Text.RegularExpressions.Regex.Match(packageSettings,
                 $"""(?im)^[ \t]*\$env:LARP_{packageVariable}\s*=\s*['"](?<value>[^'"\r\n]+)['"][ \t]*(?:\#.*)?\r?$""");
             var forced = assigned is { Success: true } ? assigned.Groups["value"].Value : null;
-            var picker = AddChoice(tabs.For(setting.Key), setting, forced ?? stored, CnfWriter(file, "", setting.Key, stored));
+            var write = CnfWriter(file, "", setting.Key, stored);
+            Action<string> save = setting.Key != "console" ? write : value =>
+            {
+                write(value);
+                // The S/X switch on the page is the same choice: move it too (series-x.cmd keeps the F10 console, series-s.cmd sets S).
+                _config.OneClickCnfConsole = value == "series-s" ? "s" : "x";
+                try { _configService.Save(_config); } catch { }
+                ApplyCnfConsoleThumb(animate: false);
+            };
+            var picker = AddChoice(tabs.For(setting.Key), setting, forced ?? stored, save);
             if (forced != null)
             {
                 picker.IsEnabled = false;
@@ -452,7 +493,7 @@ public partial class MainWindow
         return combo;
     }
 
-    private void AddField(Panel parent, string label, string hint, string value, Action<string> save, string[]? presets = null)
+    private void AddField(Panel parent, string label, string hint, string value, Action<string> save, string[]? presets = null, string? placeholder = null)
     {
         var (row, caption) = CnfLabel(parent, label, hint);
         var line = new DockPanel();
@@ -464,7 +505,26 @@ public partial class MainWindow
         {
             var box = new TextBox { Text = value };
             LabelCnfInput(box, caption);
-            line.Children.Add(box);
+            UIElement input = box;
+            if (placeholder != null)
+            {
+                // Shown inside the empty box, so a blank field reads as "Default"
+                var hintText = new TextBlock
+                {
+                    Text = placeholder,
+                    Foreground = Themed("Text.Secondary"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(7, 0, 0, 0),
+                    IsHitTestVisible = false,
+                    Visibility = string.IsNullOrEmpty(value) ? Visibility.Visible : Visibility.Collapsed,
+                };
+                box.TextChanged += (_, _) => hintText.Visibility = string.IsNullOrEmpty(box.Text) ? Visibility.Visible : Visibility.Collapsed;
+                var grid = new Grid();
+                grid.Children.Add(box);
+                grid.Children.Add(hintText);
+                input = grid;
+            }
+            line.Children.Add(input);
             button.Click += (_, _) => TryCnfSave(() => save((box.Text ?? "").Trim()));
         }
         else
@@ -501,6 +561,18 @@ public partial class MainWindow
 
     private static bool CheckCnfProcesses(string exe, Process[] candidates, Action<Process>? onMatch)
     {
+        if (OperatingSystem.IsLinux())
+        {
+            // Under Wine the process is named "larp.exe" and its main module is Wine's loader: its command line has the path.
+            foreach (var process in candidates) process.Dispose();
+            var games = Proton.FindExeProcesses(exe);
+            foreach (var game in games)
+            {
+                onMatch?.Invoke(game);
+                game.Dispose();
+            }
+            return games.Count > 0;
+        }
         var running = false;
         foreach (var process in candidates)
         {

@@ -27,6 +27,27 @@ public partial class MainWindow
         _ = RunModAsync("GTA6 Custom Radio", title, status, RadioStatusText, v => _radioBusy = v,
             () => { RefreshRadioPanel(); RefreshModsPage(); }, () => RunRadioAsync(folder, commands));
 
+    private void RadioRunCalls(List<(string Script, string[] Args)> commands, string folder, string title, string status) =>
+        _ = RunModAsync("Vise Mod + Custom Radio", title, status, RadioStatusText, v => _radioBusy = v,
+            () => { RefreshRadioPanel(); RefreshModsPage(); }, () => RunRadioCallsAsync(commands));
+
+    private async Task<string> RunRadioCallsAsync(List<(string Script, string[] Args)> commands)
+    {
+        foreach (var (script, args) in commands)
+        {
+            if (args.Length < 2) continue;
+            if (args[0] != "/uninstall") continue;
+            var folder = args[1];
+            var exeDir = File.Exists(Path.Combine(folder, "bin", "larp.exe")) ? Path.Combine(folder, "bin") : folder;
+            RequireClosed(Path.Combine(exeDir, File.Exists(Path.Combine(exeDir, "larp.exe")) ? "larp.exe" : "vodka.exe"));
+            if (Path.GetFileName(script).Equals(ViseInstaller, StringComparison.OrdinalIgnoreCase))
+                await Task.Run(() => ModInstallers.RemoveVise(exeDir));
+            else
+                await Task.Run(() => ModInstallers.RemoveRadio(exeDir));
+        }
+        return "Vise Mod + Custom Radio was removed. Your music and settings are kept.";
+    }
+
     /// <summary>One install, update or removal: the busy state, the log lines and the result. The action returns what to tell.</summary>
     private async Task RunModAsync(string mod, string title, string status, TextBlock statusText, Action<bool> busy,
         Action refresh, Func<Task<string>> action)
@@ -34,7 +55,7 @@ public partial class MainWindow
         busy(true);
         refresh();
         statusText.Text = status;
-        Log($"[{mod}] {title}");
+        ModFileLog($"[{mod}] {title}");
         string result;
         var failed = false;
         try { result = await action(); }
@@ -42,8 +63,19 @@ public partial class MainWindow
         busy(false);
         refresh();
         statusText.Text = failed ? "Failed." : "Finished.";
-        Log($"[{mod}] {result}");
+        ModFileLog($"[{mod}] {result}");
         LocBox.Show(result, mod, MessageBoxButton.OK, failed ? MessageBoxImage.Warning : MessageBoxImage.Information);
+    }
+
+    /// <summary>The mod installers' own log, in the folder the Windows build keeps theirs in.</summary>
+    private static void ModFileLog(string line)
+    {
+        try
+        {
+            Directory.CreateDirectory(MenyooService.LogDir);
+            File.AppendAllText(Path.Combine(MenyooService.LogDir, "mods.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {line}\n");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the result is shown anyway */ }
     }
 
     private static void RequireClosed(string exe)
@@ -213,11 +245,11 @@ public partial class MainWindow
         if (Directory.Exists(root)) Directory.Delete(root, true);
         Directory.CreateDirectory(root);
         var zip = Path.Combine(root, "vise.zip");
-        var expected = (await NvidiaHttp.GetStringAsync(sums.Url)).Split('\n')
+        var expected = (await DownloadHttp.GetStringAsync(sums.Url)).Split('\n')
             .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .FirstOrDefault(p => p.Length >= 2 && p[^1].TrimStart('*') == bundle.Name)?[0]
             ?? throw new IOException($"{bundle.Name} is not in VISE's SHA256SUMS.txt.");
-        using (var response = await NvidiaHttp.GetAsync(bundle.Url, HttpCompletionOption.ResponseHeadersRead))
+        using (var response = await DownloadHttp.GetAsync(bundle.Url, HttpCompletionOption.ResponseHeadersRead))
         {
             response.EnsureSuccessStatusCode();
             await using var file = File.Create(zip);

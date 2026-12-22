@@ -24,7 +24,7 @@ public partial class MainWindow
         // F10 writes the runner's in-memory copy of the entire file.
         void RequireGameClosed()
         {
-            // The process lookup cannot see a game running under Wine, so a Play from here counts too.
+            // Play counts too: Proton needs a moment to start before the process of the game is there.
             if (_cnfRunning || CnfGameRunning(folder))
                 throw new IOException("Close LarpCity to save controls here, or change them in the game's F10 menu.");
         }

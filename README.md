@@ -3,16 +3,16 @@
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/isaac-btw/AmericasLauncher-linux/releases/latest">Download the latest release</a></b> &nbsp;|&nbsp;
+  <b><a href="https://github.com/FabioPlunser/AmericasLauncher-linux/releases/latest">Download the latest release</a></b> &nbsp;|&nbsp;
   <b><a href="#how-to-use">How to use</a></b> &nbsp;|&nbsp;
-  <b><a href="https://github.com/isaac-btw/AmericasLauncher-linux/releases">What's new</a></b>
+  <b><a href="https://github.com/FabioPlunser/AmericasLauncher-linux/releases">What's new</a></b>
 </p>
 
 <p align="center">
-  <a href="https://github.com/isaac-btw/AmericasLauncher-linux/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/isaac-btw/AmericasLauncher-linux?label=release&labelColor=3a3a3a&color=c42b1c"></a>
+  <a href="https://github.com/FabioPlunser/AmericasLauncher-linux/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/FabioPlunser/AmericasLauncher-linux?label=release&labelColor=3a3a3a&color=c42b1c"></a>
   <img alt="Platform: Linux x86-64" src="https://img.shields.io/badge/Linux-x86--64-0067c0?labelColor=3a3a3a">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4?labelColor=3a3a3a">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/isaac-btw/AmericasLauncher-linux?labelColor=3a3a3a&color=c42b1c"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/FabioPlunser/AmericasLauncher-linux?labelColor=3a3a3a&color=c42b1c"></a>
   <a href="https://discord.gg/NSMRVUbHmJ"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20us-5865f2?logo=discord&logoColor=white&labelColor=3a3a3a"></a>
 </p>
 
@@ -111,24 +111,33 @@ The first **Install** of a runner fetches whatever is missing, so you do not hav
 
 ### Install and start
 
-1. Download `AmericasLauncher-vX.Y.Z-linux-x64.AppImage` (or the `.tar.gz`) from the [Releases](https://github.com/isaac-btw/AmericasLauncher-linux/releases/latest).
-2. Make it executable and run it:
+```bash
+curl -fsSL https://raw.githubusercontent.com/FabioPlunser/AmericasLauncher-linux/main/install.sh | bash
+```
 
-   ```bash
-   chmod +x AmericasLauncher-*-linux-x64.AppImage
-   ./AmericasLauncher-*-linux-x64.AppImage
-   ```
+On Arch Linux and its relatives (CachyOS, EndeavourOS, Manjaro) this installs a pacman package and asks for your password. On every other distribution it puts the AppImage into `~/.local/bin` and adds a menu entry. Then follow [How to use](#how-to-use): pick your Game Folder, choose a runner and press **Install**.
 
-   Or, with the `.tar.gz`:
+| | Update | Remove |
+|---|---|---|
+| **pacman package** | Run the command again | `sudo pacman -R americas-launcher` |
+| **AppImage** | The launcher updates itself | The command with `bash -s -- --uninstall` in place of `bash` |
 
-   ```bash
-   tar -xzf AmericasLauncher-*-linux-x64.tar.gz
-   ./AmericasLauncher-*-linux-x64/AmericasLauncher
-   ```
+With `bash -s -- --appimage` you get the AppImage on Arch too.
 
-3. Follow [How to use](#how-to-use): pick your Game Folder, choose a runner and press **Install**.
+On Windows, in PowerShell:
 
-Both builds update themselves like the Windows build.
+```powershell
+irm https://raw.githubusercontent.com/FabioPlunser/AmericasLauncher-linux/main/install.ps1 | iex
+```
+
+Or download a file from the [Releases](https://github.com/FabioPlunser/AmericasLauncher-linux/releases/latest):
+
+| File | For |
+|---|---|
+| `...-x86_64.pkg.tar.zst` | Arch Linux: `sudo pacman -U <file>` |
+| `...-linux-x64.AppImage` | Any distribution: make it executable and start it |
+| `...-linux-x64.tar.gz` | Any distribution, without FUSE: unpack it and start `AmericasLauncher` |
+| `...-win-x64.zip` | Windows: unpack it and start `AmericasLauncher.exe`. This is the Windows launcher of the same version; only the place it looks for updates is changed. |
 
 <details>
 <summary><b>How runners run on Linux</b></summary>
@@ -246,6 +255,18 @@ The Home screen lists the runners recommended for each graphics card:
 
 The **Port Status** tab fetches live data from **[Portwatch VI](https://portwatch-vi.xyz/)** ([`4lwayz/portwatch-vi`](https://github.com/4lwayz/portwatch-vi)). It shows the overall progress, the milestones and the latest tracked updates.
 
+### Shortcuts and start options
+
+**Shortcut** on a runner's page adds it to the applications menu, the desktop or Steam. The same options work from a terminal:
+
+| Option | What it does |
+|---|---|
+| `--play <runner>` | Starts a runner: `vodka`, `vodka-rdna`, `larpcity`, `larp-amd`, `lmb`, `victory-bogdy`, `darner`, `quickplay`, ... |
+| `--console s` or `--console x` | Series S or Series X, for this start only |
+| `--update` | Updates Vodka or Vodka-RDNA first |
+| `--exit-on-close` / `--close-on-start` | Closes the launcher when the game ends / once it has started |
+| `--minimized` / `--tray` | Starts minimized / as a tray icon (minimized where the desktop has no tray) |
+
 ### Settings
 
 | Setting | What it does |
@@ -263,7 +284,7 @@ The **Port Status** tab fetches live data from **[Portwatch VI](https://portwatc
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
-git clone https://github.com/isaac-btw/AmericasLauncher-linux.git
+git clone https://github.com/FabioPlunser/AmericasLauncher-linux.git
 cd AmericasLauncher-linux
 dotnet run --project src/AmericasLauncher.Linux
 ```

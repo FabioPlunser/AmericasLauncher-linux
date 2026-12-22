@@ -192,6 +192,7 @@ public sealed class LaunchOptionsStore
 
                 if (!options.IsEmpty) runners[runner.Name] = options;
             }
+            DarnerMigration.RenameKey(runners);
             return ReadResult.Ok;
         }
         catch (Exception ex)

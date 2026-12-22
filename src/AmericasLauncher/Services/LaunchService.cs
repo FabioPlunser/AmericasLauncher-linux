@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Diagnostics;
 using System.IO;
+using System.Text.RegularExpressions;
 using AmericasLauncher.Models;
 
 namespace AmericasLauncher.Services;
@@ -8,11 +9,47 @@ namespace AmericasLauncher.Services;
 public sealed class LaunchService
 {
     // Vodka takes 16:10 sizes directly. Its native ultrawide mode instead reads the monitor's dimensions.
-    internal static void ApplyVodkaResolution(Dictionary<string, string?> env, string resolution)
+    internal static void ApplyVodkaResolution(Dictionary<string, string?> env, string resolution, string prefix = "LARP_")
     {
-        if (resolution == "default" || env.ContainsKey("LARP_RESOLUTION")) return;
-        if (resolution == "ultrawide") env.TryAdd("LARP_ULTRAWIDE", "1");
-        else env["LARP_RESOLUTION"] = resolution;
+        if (resolution == "default" || env.ContainsKey(prefix + "RESOLUTION")) return;
+        if (resolution == "ultrawide") env.TryAdd(prefix + "ULTRAWIDE", "1");
+        else env[prefix + "RESOLUTION"] = resolution;
+    }
+
+    internal static RunnerLaunchOptions MergeOptions(
+        RunnerProfile p, RecommendedPreset? preset, RunnerLaunchOptions? options, string runDir, string workDir, bool linked)
+    {
+        var merged = new RunnerLaunchOptions();
+        if (preset != null)
+        {
+            foreach (var e in preset.Env)
+            {
+                var value = e.Value;
+                const string buildDir = @"{sourceDir}\target\release\";
+                if (OperatingSystem.IsLinux() && p.Id is "vodka" or "vodka-rdna" && value.StartsWith(buildDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    var path = Path.Combine(workDir, value[buildDir.Length..].Replace('\\', '/'));
+                    // The released Vodka comes without the runtimes too (they are a separate download).
+                    if ((linked || p.Id == "vodka") && !File.Exists(path) && !Directory.Exists(path)) continue;
+                    value = Proton.WinPath(path);
+                }
+                // Linked copies may be plain release folders, without every recommended runtime.
+                else if (linked && value.StartsWith("{sourceDir}", StringComparison.OrdinalIgnoreCase))
+                {
+                    value = value.Replace(@"{sourceDir}\target\release", workDir).Replace("{sourceDir}", runDir);
+                    if (!File.Exists(value) && !Directory.Exists(value)) continue;
+                }
+                merged.Env[e.Name] = value;
+            }
+            merged.ExtraArgs = preset.Args ?? "";
+        }
+        if (options != null)
+        {
+            foreach (var (name, value) in options.Env) merged.Env[name] = value;
+            if (!string.IsNullOrWhiteSpace(options.ExtraArgs))
+                merged.ExtraArgs = (merged.ExtraArgs + " " + options.ExtraArgs).Trim();
+        }
+        return merged;
     }
 
     /// <summary>
@@ -20,11 +57,12 @@ public sealed class LaunchService
     /// user's own launch options (which win over the recommended ones).
     /// <paramref name="onExited"/> is called (possibly from a background thread) when the game process exits.
     /// </summary>
-    public async Task<Process> Launch(
+    internal async Task<Process> Launch(
         RunnerProfile p, string gameFolder, string gameExe, Action<string> log,
         Action? onExited = null, CancellationToken ct = default,
         RunnerLaunchOptions? options = null, string consoleMode = "x", string gpu = "amd", bool useRecommended = true,
-        IReadOnlyDictionary<string, string>? extraEnv = null, string resolution = "default", Action<RunProblem>? onProblem = null)
+        string resolution = "default", Action<RunProblem>? onProblem = null, GuardedGameJob? guarded = null,
+        IReadOnlyDictionary<string, string>? extraEnv = null)
     {
         // A Custom Runner that runs its installed release does not use its source folder.
         if (!RunnerService.UsesRelease(p) && await RunnerService.CustomSourceProblemAsync(p, ct) is { } problem)
@@ -48,60 +86,46 @@ public sealed class LaunchService
 
         // The runner's recommended settings for the chosen graphics card, with the user's own launch options on top.
         // Disabled when GPU is "off" or for Darner (manages its own settings).
-        var applyRecommended = useRecommended && gpu != "off" && !string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase);
+        var applyRecommended = useRecommended && gpu != "off" && !string.Equals(p.Id, "darner", StringComparison.OrdinalIgnoreCase);
         var preset = applyRecommended ? p.PresetFor(gpu) : null;
         var runDir = RunnerService.RunDir(p);
         var linked = RunnerService.LinkedExe(p) != null;
         var userOptions = options;
-        var merged = new RunnerLaunchOptions();
-        if (preset != null)
-        {
-            foreach (var e in preset.Env)
-            {
-                var value = e.Value;
-                // The player's own copy may be a plain release folder: its files sit beside the exe, and a
-                // recommended file or folder it does not have is left unset rather than pointed at nothing.
-                if (linked && value.StartsWith("{sourceDir}", StringComparison.OrdinalIgnoreCase))
-                {
-                    value = value.Replace(@"{sourceDir}\target\release", workDir).Replace("{sourceDir}", runDir);
-                    if (!File.Exists(value) && !Directory.Exists(value)) continue;
-                }
-                merged.Env[e.Name] = value;
-            }
-            merged.ExtraArgs = preset.Args ?? "";
-        }
-        if (options != null)
-        {
-            foreach (var (name, value) in options.Env) merged.Env[name] = value;
-            if (!string.IsNullOrWhiteSpace(options.ExtraArgs))
-                merged.ExtraArgs = (merged.ExtraArgs + " " + options.ExtraArgs).Trim();
-        }
-        options = merged;
+        options = MergeOptions(p, preset, options, runDir, workDir, linked);
 
         var env = LaunchOptionsService.ResolveEnv(options, runDir, gameFolder, gameExe, log);
-        if (p.Id == "vodka") ApplyVodkaResolution(env, resolution);
-        if (!env.ContainsKey("VICTORY_NO_WATCHDOG"))
-            env["VICTORY_NO_WATCHDOG"] = "1";
-        // Vodka: data and cache follow the folder chosen for its saves (LARP_DATA_DIR / LARP_CACHE_DIR).
-        if (p.Id == "vodka" && (Paths.IsPortable || !string.IsNullOrWhiteSpace(RunnerService.VodkaRoot)))
+        if (p.Id is "vodka" or "vodka-rdna" or "kovak") ApplyVodkaResolution(env, resolution, p.Id == "kovak" ? "KOVAK_" : "LARP_");
+        // Vodka's own launcher defaults, written unless the player's launch options already set them.
+        if (p.Id is "vodka" or "vodka-rdna")
         {
-            if (!env.ContainsKey("LARP_CACHE_DIR")) env["LARP_CACHE_DIR"] = Path.Combine(RunnerService.VodkaRootDirectory, "cache");
-            if (!env.ContainsKey("LARP_DATA_DIR")) env["LARP_DATA_DIR"] = Path.Combine(RunnerService.VodkaRootDirectory, "data");
+            if (!env.ContainsKey("LARP_DSTORAGE_CACHE_GB")) env["LARP_DSTORAGE_CACHE_GB"] = "256";
+            if (!env.ContainsKey("LARP_LAZY_PIPELINES")) env["LARP_LAZY_PIPELINES"] = "0";
         }
-        if (p.Id == "vodka") UseLocalVodkaShaders(workDir, env, log);
+        // Vodka: data and cache are pinned to the runner's root (LARP_DATA_DIR / LARP_CACHE_DIR). With no custom root this is
+        // the game's own default, so it changes nothing; the shader translation cache stays out of the build folder.
+        if (p.Id is "vodka" or "vodka-rdna" or "kovak")
+        {
+            var prefix = p.Id == "kovak" ? "KOVAK_" : "LARP_";
+            if (!env.ContainsKey(prefix + "CACHE_DIR")) env[prefix + "CACHE_DIR"] = Path.Combine(RunnerService.VodkaRootFor(p), "cache");
+            if (!env.ContainsKey(prefix + "DATA_DIR")) env[prefix + "DATA_DIR"] = Path.Combine(RunnerService.VodkaRootFor(p), "data");
+        }
+        if (p.Id is "vodka" or "vodka-rdna") UseLocalVodkaShaders(workDir, env, log);
         // Vodka: by itself it reads mods only from a mods folder beside vodka.exe (inside the build output). The
         // launcher's mods folder is given with LARP_MODS_DIR, so the mods survive a rebuild and the Mods page finds them.
-        if (p.Id == "vodka" && !env.ContainsKey("LARP_MODS_DIR"))
-            env["LARP_MODS_DIR"] = RunnerService.VodkaModsDirectory;
+        if (p.Id is "vodka" or "vodka-rdna" && !env.ContainsKey("LARP_MODS_DIR"))
+            env["LARP_MODS_DIR"] = RunnerService.VodkaModsFor(p);
+        // Project-Kovak reads its mods folder from KOVAK_MODS_DIR (the same folder the Mods page uses).
+        if (p.Id == "kovak" && !env.ContainsKey("KOVAK_MODS_DIR"))
+            env["KOVAK_MODS_DIR"] = RunnerService.VodkaModsFor(p);
         if ((Paths.IsPortable || !string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot)) && !env.ContainsKey("VICTORY_CACHE_DIR"))
             env["VICTORY_CACHE_DIR"] = RunnerService.PipelineCacheDir;
         if (preset != null)
-            log($"Recommended settings: {p.Name} / {(gpu == "nvidia" ? "Nvidia" : gpu == "amd" ? "AMD" : "any card")} ({preset.Env.Count} variable(s)" +
+            log($"Recommended settings: {(gpu == "nvidia" ? "Nvidia" : gpu == "amd" ? "AMD" : "any card")} ({preset.Env.Count} variable(s)" +
                 (string.IsNullOrWhiteSpace(preset.Args) ? "" : $", arguments: {preset.Args}") + ")");
         else if (!useRecommended)
             log("Recommended settings are turned off (Settings).");
         if (userOptions is { IsEmpty: false })
-            log($"Your launch options for {p.Name}: {userOptions.Env.Count} environment variable(s)" +
+            log($"Your launch options: {userOptions.Env.Count} environment variable(s)" +
                 (string.IsNullOrWhiteSpace(userOptions.ExtraArgs) ? "" : $", extra arguments: {userOptions.ExtraArgs.Trim()}"));
 
         // Start the game itself.
@@ -113,10 +137,20 @@ public sealed class LaunchService
         var envConsole = (p.UsesConsoleEnv && consoleMode != "off")
             ? (consoleMode == "s" ? "lockhart" : "anaconda")
             : null;
-        if (p.SupportsConsole && !p.UsesConsoleEnv && !p.IsNativeLinux && consoleMode != "off")
+        // A console the user typed in the launch options wins (the runner refuses the option twice).
+        var typedConsole = Regex.Match(args, @"(?:^|\s)--console[\s=]+(\S+)");
+        if (p.SupportsConsole && !p.UsesConsoleEnv && !p.IsNativeLinux && consoleMode != "off" && !typedConsole.Success)
             args += consoleMode == "s" ? " --console series-s" : " --console series-x";
         if (p.SupportsConsole)
-            log($"Console: {(consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
+            log($"Console: {(typedConsole.Success ? typedConsole.Groups[1].Value + " (from the launch options)" : consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
+        // Vodka reads its own options before "--"; everything after it goes to the game. -skipToIIS is a game argument,
+        // so it must come after "--" (before it, the parser reads "-skipToIIS" as short flags and fails on "-s").
+        if (p.Id is "vodka" or "vodka-rdna" or "kovak" && Regex.IsMatch(args, @"(^|\s)-skipToIIS(?=\s|$)"))
+        {
+            args = Regex.Replace(args, @"(^|\s)-skipToIIS(?=\s|$)", " ").Trim() + " -- -skipToIIS";
+            // Project-Kovak takes the skip only as a game argument after "--" (its CLI has no environment switch).
+            if (p.Id != "kovak") env["LARP_SKIP_INTRO"] = "1";
+        }
         log($"> {args}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(GameLogPath)!);
@@ -155,7 +189,7 @@ public sealed class LaunchService
         {
             // umu-run (Proton) runs the exe; sh does the redirect that cmd does on Windows.
             await Proton.EnsureAsync(log, ct);
-            if (string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase)) await DarnerSdks.EnsureAsync(log, ct);
+            if (string.Equals(p.Id, "darner", StringComparison.OrdinalIgnoreCase)) await DarnerSdks.EnsureAsync(log, ct);
             psi.FileName = exe;
             psi.Arguments = args;
             Proton.Wrap(psi, log);
@@ -166,28 +200,36 @@ public sealed class LaunchService
         }
         if (envConsole != null) psi.Environment["XCL_DEVICE_TYPE"] = envConsole;
 
+        if (guarded != null) ct.ThrowIfCancellationRequested();
 #if AVALONIA
         var awake = await IdleInhibit.HoldAsync("A game is running", log);
         onExited = (Action)(() => awake?.Dispose()) + onExited;
+        Process process;
+        try { process = guarded?.Start(psi) ?? StartProcess(psi); }
+        catch { awake?.Dispose(); throw; }
+#else
+        var process = guarded?.Start(psi) ?? StartProcess(psi);
 #endif
+
+        // A runner can exit before its first log read. Drain its last error before reporting the exit.
+        var diagnosis = new RunDiagnosis(gameExe);
+        _ = Task.Run(() => FollowGameAsync(process, diagnosis, log, onExited, onProblem, ct, guarded));
+        return process;
+    }
+
+    private static Process StartProcess(ProcessStartInfo psi)
+    {
         var process = new Process { StartInfo = psi };
         try
         {
             if (!process.Start()) throw new InvalidOperationException("Failed to start the process.");
+            return process;
         }
         catch
         {
-#if AVALONIA
-            awake?.Dispose();
-#endif
             process.Dispose();
             throw;
         }
-
-        // A runner can exit before its first log read. Drain its last error before reporting the exit.
-        var diagnosis = new RunDiagnosis(gameExe);
-        _ = Task.Run(() => FollowGameAsync(process, diagnosis, log, onExited, onProblem, ct));
-        return process;
     }
 
     private static string DarnerRestartFile => Path.Combine(Paths.GameLocalAppData, "darner", "darner-restart.txt");
@@ -208,7 +250,7 @@ public sealed class LaunchService
     public static string GameLogPath => Path.Combine(Paths.Root, "logs", "game.log");
 
     private static async Task FollowGameAsync(Process process, RunDiagnosis diagnosis, Action<string> log,
-        Action? onExited, Action<RunProblem>? onProblem, CancellationToken stopped)
+        Action? onExited, Action<RunProblem>? onProblem, CancellationToken stopped, GuardedGameJob? guarded)
     {
         using var stop = new CancellationTokenSource();
         var tail = TailAsync(GameLogPath, line =>
@@ -216,6 +258,7 @@ public sealed class LaunchService
             log(line);
             diagnosis.Watch(line);
         }, stop.Token);
+        if (guarded != null) await guarded.WaitForExitAsync();
         try
         {
             await process.WaitForExitAsync();
@@ -275,7 +318,7 @@ public sealed class LaunchService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            log("Could not check Vodka's replacement shaders: " + ex.Message);
+            log("Could not check replacement shaders: " + ex.Message);
         }
     }
 

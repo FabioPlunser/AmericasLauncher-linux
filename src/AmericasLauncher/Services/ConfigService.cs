@@ -35,6 +35,10 @@ public static class Paths
 public sealed class ConfigService
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    // Serializes concurrent config.json writes from UI and background callers so two saves never race
+    // on File.Replace / config.json.bak.
+    private static readonly object SaveLock = new();
+    private static readonly int[] RetryDelaysMs = [25, 50, 100, 200];
 
     /// <summary>config.json as it was before the last save: read when config.json itself cannot be.</summary>
     private static string BackupFile => Paths.ConfigFile + ".bak";
@@ -58,11 +62,14 @@ public sealed class ConfigService
         return TryRead(BackupFile) ?? new AppConfig();
     }
 
-    private static AppConfig? TryRead(string path)
+    internal static AppConfig? TryRead(string path)
     {
         try
         {
-            return File.Exists(path) ? JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path)) : null;
+            if (!File.Exists(path)) return null;
+            var config = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path));
+            if (config != null) DarnerMigration.Apply(config);
+            return config;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -89,13 +96,48 @@ public sealed class ConfigService
     // Installation must be able to undo its file replacement if settings cannot be committed.
     internal void SaveOrThrow(AppConfig config)
     {
-        Directory.CreateDirectory(Paths.Root);
-        var temp = Paths.ConfigFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var json = JsonSerializer.Serialize(config, Options);
+        lock (SaveLock)
+            WriteAtomically(Paths.ConfigFile, BackupFile, json);
+    }
+
+    // Windows ReplaceFileW (File.Replace) transiently fails with Win32 error 1175
+    // (ERROR_UNABLE_TO_REMOVE_REPLACED) or sharing violations when Explorer, antivirus, or another
+    // thread briefly touches config.json or config.json.bak. Retry with short backoff, and if the
+    // 3-file ReplaceFileW swap still fails, copy the backup best-effort and overwrite via File.Move.
+    internal static void WriteAtomically(string path, string backupPath, string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temp, JsonSerializer.Serialize(config, Options));
-            if (File.Exists(Paths.ConfigFile)) File.Replace(temp, Paths.ConfigFile, BackupFile, ignoreMetadataErrors: true);
-            else File.Move(temp, Paths.ConfigFile);
+            File.WriteAllText(temp, content);
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(path))
+                        File.Replace(temp, path, backupPath, ignoreMetadataErrors: true);
+                    else
+                        File.Move(temp, path);
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    if (attempt < RetryDelaysMs.Length)
+                    {
+                        Thread.Sleep(RetryDelaysMs[attempt]);
+                        continue;
+                    }
+                    // Final fallback: preserve a backup best-effort, then replace config.json with
+                    // MoveFileExW(MOVEFILE_REPLACE_EXISTING), which succeeds when config.json.bak is locked
+                    // or when ReplaceFileW cannot remove the replaced file (Win32 1175).
+                    try { if (File.Exists(path)) File.Copy(path, backupPath, overwrite: true); }
+                    catch (Exception backupEx) when (backupEx is IOException or UnauthorizedAccessException) { }
+                    File.Move(temp, path, overwrite: true);
+                    return;
+                }
+            }
         }
         finally
         {
@@ -146,8 +188,14 @@ public sealed class ConfigService
         {
             var list = JsonSerializer.Deserialize<List<RunnerProfile>>(json);
             var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            return list is { Count: > 0 } && list.All(p => p != null && !string.IsNullOrWhiteSpace(p.Id) && ids.Add(p.Id))
-                ? list : null;
+            if (list is not { Count: > 0 }) return null;
+            foreach (var profile in list)
+            {
+                if (profile == null || string.IsNullOrWhiteSpace(profile.Id)) return null;
+                profile.Id = DarnerMigration.NormalizeId(profile.Id);
+                if (!ids.Add(profile.Id)) return null;
+            }
+            return list;
         }
         catch (JsonException) { return null; }
     }

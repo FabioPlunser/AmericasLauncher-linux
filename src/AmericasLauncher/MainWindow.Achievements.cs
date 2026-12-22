@@ -25,6 +25,7 @@ public partial class MainWindow
     private const string AchKeyVodka = "Vodka";
     private const string AchKeyCommunity = "Community";
     private const string AchKeyAmd = "AMD";
+    private const string AchKeyLmb = "LMB";
     private const string AchKeyMiniXs = "MiniXS";
 
     private string? _achLatestTag;   // null until "Check for updates" (or Install) has read the release
@@ -35,6 +36,7 @@ public partial class MainWindow
     {
         AchKeyVodka => "Vodka",
         AchKeyCommunity => "Larpcity (Community)",
+        AchKeyLmb => "Larp More Better",
         AchKeyAmd => "Larp-AMD",
         _ => "MiniXS"
     };
@@ -43,12 +45,13 @@ public partial class MainWindow
     {
         AchKeyVodka => RunnerService.VodkaModsDirectory,
         AchKeyCommunity => CnfCommunityModsPath,
+        AchKeyLmb => LmbModsPath,
         AchKeyAmd => CnfAmdModsPath,
         _ => Path.Combine(MiniXsService.Dir, "mods")
     };
 
     private List<string> AchievementsInstalledRunners() =>
-        new[] { AchKeyVodka, AchKeyCommunity, AchKeyAmd, AchKeyMiniXs }
+        new[] { AchKeyVodka, AchKeyCommunity, AchKeyLmb, AchKeyAmd, AchKeyMiniXs }
             .Where(k => _config.AchievementsInstalled.ContainsKey(k)).ToList();
 
     private void RefreshAchievementsPanel()
@@ -179,15 +182,16 @@ public partial class MainWindow
         };
         var vodkaBox = RunnerBox("Vodka", AchKeyVodka);
         var communityBox = RunnerBox("Larpcity (Community)", AchKeyCommunity);
+        var lmbBox = RunnerBox("Larp More Better", AchKeyLmb);
         var amdBox = RunnerBox("Larp-AMD", AchKeyAmd);
         var miniXsBox = RunnerBox("MiniXS", AchKeyMiniXs);
         var ok = new Button { Content = "Install", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 8, 18, 8), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
-        var win = NewDialog("SumoNoir Achievements", 460, 330);
+        var win = NewDialog("SumoNoir Achievements", 460, 370);
         var picked = false;
         ok.Click += (_, _) =>
         {
-            if (vodkaBox.IsChecked != true && communityBox.IsChecked != true && amdBox.IsChecked != true && miniXsBox.IsChecked != true)
+            if (vodkaBox.IsChecked != true && communityBox.IsChecked != true && lmbBox.IsChecked != true && amdBox.IsChecked != true && miniXsBox.IsChecked != true)
             {
                 LocBox.Show(win, "Choose at least one runner.", "SumoNoir Achievements", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -200,6 +204,7 @@ public partial class MainWindow
             Txt("Install Achievements.dll into:", 14, "Text.Heading"),
             vodkaBox,
             communityBox,
+            lmbBox,
             amdBox,
             miniXsBox
         }, ok, cancel);
@@ -209,6 +214,7 @@ public partial class MainWindow
         var chosen = new List<string>();
         if (vodkaBox.IsChecked == true) chosen.Add(AchKeyVodka);
         if (communityBox.IsChecked == true) chosen.Add(AchKeyCommunity);
+        if (lmbBox.IsChecked == true) chosen.Add(AchKeyLmb);
         if (amdBox.IsChecked == true) chosen.Add(AchKeyAmd);
         if (miniXsBox.IsChecked == true) chosen.Add(AchKeyMiniXs);
         return chosen;
@@ -314,7 +320,7 @@ public partial class MainWindow
         var errors = new List<string>();
         try
         {
-            using var dll = await ModPackage.DownloadAsync(NvidiaHttp, url);
+            using var dll = await ModPackage.DownloadAsync(DownloadHttp, url);
             foreach (var key in chosen)
             {
                 var folder = AchievementsModsFolder(key);
