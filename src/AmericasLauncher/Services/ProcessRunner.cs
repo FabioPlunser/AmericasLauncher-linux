@@ -17,7 +17,7 @@ public static class ProcessRunner
     /// </summary>
     private static string? OwnRepository(string? directory)
     {
-        if (string.IsNullOrEmpty(directory)) return null;
+        if (string.IsNullOrEmpty(directory) || !OperatingSystem.IsWindows()) return null;   // Windows file owners
         try
         {
             var folder = new DirectoryInfo(Path.GetFullPath(directory));

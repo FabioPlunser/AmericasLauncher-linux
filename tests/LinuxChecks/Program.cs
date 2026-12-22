@@ -342,6 +342,54 @@ try
           && !CustomVodka("custom", "https://github.com/vodka/other") && !CustomVodka("custom", "") && !CustomVodka("vodka", "https://github.com/skuza-oss/vodka"),
         "a custom Vodka runner is recognised by its repository");
 
+    // ---- The graphics card's name comes from the driver, not from the Windows registry ----
+    Put($"{root}/gpus/0000:01:00.0/information", "Model: \t\t NVIDIA GeForce RTX 5070 Ti\nIRQ:   \t\t 76\n");
+    Check(Proton.GpuNames($"{root}/gpus")[0] == "NVIDIA GeForce RTX 5070 Ti", "the NVIDIA card is found");
+    Check(DlssNeuralRendering.BuildsFor(["NVIDIA GeForce RTX 5070 Ti"]).Single().Folder == "dlss"
+          && DlssNeuralRendering.BuildsFor(["NVIDIA GeForce RTX 4060 Ti"]).Single().Folder == "dlss-nr-compat", "each card gets its Neural Rendering build");
+    Check(!DlssNeuralRendering.Installed(root) && (DlssNeuralRendering.Applies("dlss/nvngx_dlssnr.dll") || DlssNeuralRendering.Applies("dlss-nr-compat/nvngx_dlssnr.dll")),
+        "the Runtime dialog can ask for Neural Rendering on Linux");
+
+    // ---- Shared saves: two runners, one folder ----
+    byte[] Header(string title, double progress)
+    {
+        var data = new byte[296];
+        BitConverter.GetBytes(6).CopyTo(data, 0);
+        BitConverter.GetBytes(DateTimeOffset.UtcNow.ToUnixTimeSeconds()).CopyTo(data, 16);
+        BitConverter.GetBytes((uint)(progress * 0xFFFC8600)).CopyTo(data, 24);
+        Encoding.Unicode.GetBytes(title).CopyTo(data, 36);
+        return data;
+    }
+    SharedSaves.Runner SaveOf(string id, string title, double progress)
+    {
+        var folder = $"{root}/share/{id}/data/7952987A/saves";
+        var slot = Directory.CreateDirectory($"{folder}/user/profile/SARC0015~{id}/v1").FullName;
+        File.WriteAllBytes($"{slot}/1", Header(title, progress));
+        File.WriteAllText($"{slot}/0", id);
+        return new SharedSaves.Runner(id, id, folder);
+    }
+    var one = SaveOf("vodka", "Prologue", 0.01);
+    var two = SaveOf("larpcity", "Pipework", 0.03);
+    var sharing = new SharedSaves($"{root}/share/launcher/shared-saves");
+    Directory.CreateDirectory($"{root}/share/launcher");
+    string Slot(SharedSaves.Runner r, string slot) => $"{r.Folder}/user/profile/{slot}";
+    Check(sharing.Describe([one, two]).CanEnable, "two runners with saves can share");
+    sharing.Enable([one, two], two);
+    Check(File.Exists($"{Slot(one, "SARC0015~larpcity")}/v1/1") && File.Exists($"{Slot(two, "SARC0015~larpcity")}/v1/1")
+          && !Directory.Exists(Slot(one, "SARC0015~vodka")), "both runners see the chosen save");
+    using (sharing.BeginPlay("vodka", "Vodka", () => one.Folder))
+    {
+        Directory.CreateDirectory($"{Slot(one, "SARC0000~new")}/v1");
+        File.WriteAllBytes($"{Slot(one, "SARC0000~new")}/v1/1", Header("Gone Fishing", 0.05));
+    }
+    Check(File.Exists($"{Slot(two, "SARC0000~new")}/v1/1") && sharing.Describe([one, two]).Slots.Any(s => s.Save.Title == "Gone Fishing" && s.WrittenBy?.Id == "vodka"),
+        "a save made in one runner is there in the other");
+    Check(!sharing.Describe([one, two]).NeedsRecovery, "shared saves are in order");
+    sharing.Disable();
+    Check(new DirectoryInfo(one.Folder).LinkTarget == null && Directory.Exists(Slot(one, "SARC0015~vodka")) && !Directory.Exists(Slot(one, "SARC0000~new"))
+          && Directory.Exists(Slot(two, "SARC0015~larpcity")) && File.Exists($"{sharing.Folder}/user/profile/SARC0000~new/v1/1"),
+        "turned off, each runner has its own saves back and the shared ones are kept");
+
     // ---- Performance report from a MangoHud log ----
     var log = Path.Combine(root, "larp.csv");
     File.WriteAllText(log, "os,cpu,gpu,ram,kernel,driver,cpuscheduler\nArch,x,y,1,6,1,none\n" +
