@@ -102,7 +102,7 @@ public partial class MainWindow
     // Each one wanders a short way at a time and keeps changing its own stretch and angle, so the
     // shapes stay irregular and never settle into circles. Low alpha, long eases, 30 fps.
     private readonly Random _glowRandom = new();
-    private .DispatcherTimer? _glowTimer;
+    private System.Windows.Threading.DispatcherTimer? _glowTimer;
     private readonly List<(Ellipse Blob, bool LeftEdge)> _glows = new();
 
     private void StartSidebarGlow()
@@ -114,7 +114,7 @@ public partial class MainWindow
         AddGlow(0x7C, 0x5C, 0xFF, 400, 280, leftEdge: true, yFraction: 0.68);
 
         if (!SystemParameters.ClientAreaAnimation) return; // still shapes, no motion
-        _glowTimer = new .DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
+        _glowTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
         _glowTimer.Tick += (_, _) => { foreach (var g in _glows) if (_glowRandom.NextDouble() < 0.6) Wander(g.Blob, g.LeftEdge); };
         _glowTimer.Start();
         foreach (var g in _glows) Wander(g.Blob, g.LeftEdge);

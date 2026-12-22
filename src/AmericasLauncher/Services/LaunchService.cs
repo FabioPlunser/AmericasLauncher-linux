@@ -137,10 +137,12 @@ public sealed class LaunchService
         var envConsole = (p.UsesConsoleEnv && consoleMode != "off")
             ? (consoleMode == "s" ? "lockhart" : "anaconda")
             : null;
-        if (p.SupportsConsole && !p.UsesConsoleEnv && !p.IsNativeLinux && consoleMode != "off")
+        // A console the user typed in the launch options wins (the runner refuses the option twice).
+        var typedConsole = Regex.Match(args, @"(?:^|\s)--console[\s=]+(\S+)");
+        if (p.SupportsConsole && !p.UsesConsoleEnv && !p.IsNativeLinux && consoleMode != "off" && !typedConsole.Success)
             args += consoleMode == "s" ? " --console series-s" : " --console series-x";
         if (p.SupportsConsole)
-            log($"Console: {(consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
+            log($"Console: {(typedConsole.Success ? typedConsole.Groups[1].Value + " (from the launch options)" : consoleMode == "off" ? "OFF" : consoleMode == "s" ? "Xbox Series S" : "Xbox Series X")}");
         // Vodka reads its own options before "--"; everything after it goes to the game. -skipToIIS is a game argument,
         // so it must come after "--" (before it, the parser reads "-skipToIIS" as short flags and fails on "-s").
         if (p.Id is "vodka" or "vodka-rdna" or "kovak" && Regex.IsMatch(args, @"(^|\s)-skipToIIS(?=\s|$)"))

@@ -204,7 +204,7 @@ def main():
             return
         post(webhook, {"content": f"…and {hidden} more commits." if hidden else "", "embeds": embeds}, args.dry_run)
     else:
-        embeds = release_embeds(os.environ["GITHUB_REF_NAME"], repository, "release-notes")
+        embeds = release_embeds(os.environ.get("RELEASE_TAG") or os.environ["GITHUB_REF_NAME"], repository, "release-notes")
         # Only this one role can be pinged: a mention in the notes themselves still pings nobody.
         post(webhook, {
             "content": f"<@&{RELEASE_NOTES_ROLE}>",

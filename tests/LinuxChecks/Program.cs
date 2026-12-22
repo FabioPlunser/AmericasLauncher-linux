@@ -336,6 +336,12 @@ try
     Version V(string v) => LauncherUpdateService.Norm(Version.Parse(v));
     Check(V("3.5.4.1") > V("3.5.4") && V("3.5.4") == V("3.5.4.0") && V("3.5.5") > V("3.5.4.1"), "v3.5.4.1 updates v3.5.4, and v3.5.5 both");
 
+    // ---- A Custom Runner that is Vodka keeps its Series S / X choice (issue 68) ----
+    bool CustomVodka(string id, string url) => new RunnerProfile { Id = id, GitUrl = url }.IsCustomVodka;
+    Check(CustomVodka("custom", "https://github.com/skuza-oss/vodka") && CustomVodka("custom2", "https://example.org/x/Vodka-RDNA.git/")
+          && !CustomVodka("custom", "https://github.com/vodka/other") && !CustomVodka("custom", "") && !CustomVodka("vodka", "https://github.com/skuza-oss/vodka"),
+        "a custom Vodka runner is recognised by its repository");
+
     // ---- Performance report from a MangoHud log ----
     var log = Path.Combine(root, "larp.csv");
     File.WriteAllText(log, "os,cpu,gpu,ram,kernel,driver,cpuscheduler\nArch,x,y,1,6,1,none\n" +

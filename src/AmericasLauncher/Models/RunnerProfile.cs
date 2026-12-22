@@ -93,6 +93,12 @@ public sealed class RunnerProfile : INotifyPropertyChanged
     /// <summary>The three Custom Runner slots: their names can be changed on the Launch page.</summary>
     [JsonIgnore]
     public bool IsCustom => Id.StartsWith("custom", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A Custom Runner built from a VODKA repository (its name contains "vodka"): it takes --console like Vodka.</summary>
+    [JsonIgnore]
+    public bool IsCustomVodka => IsCustom
+        && GitUrl.TrimEnd('/').Split('/')[^1].Contains("vodka", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Starred on the Launch page (from AppConfig.FavoriteRunnerIds; set when the list is built).</summary>
     private bool _isFavorite;
 

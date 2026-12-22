@@ -1,60 +1,215 @@
 name: Build & Release
 
+# A release is made when
+#   - a sync with the Windows launcher is merged into main (.windows-sync changes): the version of that Windows release
+#   - "Run workflow" is pressed: the same version with the next fourth part, for example v3.5.4.1
+#   - a tag v*.*.* is pushed
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches: [main]
+    tags: ["v*.*.*"]
+    paths: [".windows-sync"]   # not looked at for tags
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
 
 jobs:
-  build-linux:
-    name: Build Linux Release
+  version:
+    name: Choose the version
     runs-on: ubuntu-latest
-
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      windows: ${{ steps.tag.outputs.windows }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exists() { gh release view "$1" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; }
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME
+          else
+            tag=v$(grep -oPm1 '(?<=<Version>)[0-9.]+' src/AmericasLauncher/AmericasLauncher.csproj)
+            if exists "$tag" && [ "$GITHUB_EVENT_NAME" = push ]; then
+              echo "$tag is released already. Use Run workflow for a release between two Windows versions."
+              tag=
+            elif exists "$tag"; then
+              n=1; while exists "$tag.$n"; do n=$((n + 1)); done
+              tag=$tag.$n
+            fi
+          fi
+          echo "tag=$tag" | tee -a "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "windows=$(grep -v '^#' .windows-sync | head -1)" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+  linux:
+    name: Linux (AppImage, tar.gz)
+    needs: version
+    if: needs.version.outputs.tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - name: Linux checks
+        run: dotnet run --project tests/LinuxChecks -c Release
+      # Named as the launcher's self-update expects
+      - run: packaging/linux/build.sh "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/
+          if-no-files-found: error
 
-      - name: Prepare release notes
-        shell: bash
-        run: |
-          if [ -f "release-notes/${GITHUB_REF_NAME}.md" ]; then
-            # The note files link each name, which GitHub does not count as a mention. A bare "@name" is linked
-            # by GitHub and lists the person under the release's contributors.
-            sed -E 's#\[(@[A-Za-z0-9-]+)\]\(https://github\.com/[A-Za-z0-9-]+/?\)#\1#g' "release-notes/${GITHUB_REF_NAME}.md" > notes.md
-          else
-            echo "See the README for installation instructions: https://github.com/${GITHUB_REPOSITORY}#readme" > notes.md
-          fi
-
-      # tar.gz and AppImage, named as the launcher's self-update expects
+  arch:
+    name: Arch Linux package
+    needs: [version, linux]
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: dist
       - name: Package
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          packaging/linux/build.sh "${VERSION#.}"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+          useradd -m builder   # makepkg refuses to run as root
+          chown -R builder .
+          runuser -u builder -- packaging/arch/build.sh "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
         with:
-          name: Americas Launcher ${{ github.ref_name }}
+          name: arch
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
+  # The Windows launcher is built from the Windows repository, at the commit this repository was last synced with. The
+  # one change is where it looks for updates: here, so that it stays with these releases.
+  windows:
+    name: Windows
+    needs: version
+    if: needs.version.outputs.tag
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: isaac-btw/AmericasLauncher
+          ref: ${{ needs.version.outputs.windows }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Take updates from this repository
+        run: |
+          file=src/AmericasLauncher/Services/LauncherUpdateService.cs
+          sed -i "s|Repo = \"isaac-btw/AmericasLauncher\"|Repo = \"$GITHUB_REPOSITORY\"|" "$file"
+          grep "Repo = \"$GITHUB_REPOSITORY\"" "$file"
+      - name: Build
+        run: >
+          dotnet publish src/AmericasLauncher/AmericasLauncher.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:Version=${{ needs.version.outputs.version }}
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+          -o publish
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path publish\* -DestinationPath AmericasLauncher-${{ needs.version.outputs.tag }}-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: "*.zip"
+          if-no-files-found: error
+
+  release:
+    name: Publish
+    needs: [version, linux, arch, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Prepare release notes
+        run: |
+          if [ -f "release-notes/$TAG.md" ]; then
+            # The note files link each name, which GitHub does not count as a mention. A bare "@name" is linked
+            # by GitHub and lists the person under the release's contributors.
+            sed -E 's#\[(@[A-Za-z0-9-]+)\]\(https://github\.com/[A-Za-z0-9-]+/?\)#\1#g' "release-notes/$TAG.md" > notes.md
+          else
+            echo "See the README for installation instructions: https://github.com/$GITHUB_REPOSITORY#readme" > notes.md
+          fi
+      # install.sh and install.ps1 check their download against this file
+      - run: cd dist && sha256sum AmericasLauncher-* | tee SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Americas Launcher ${{ env.TAG }}
           body_path: notes.md
-          files: |
-            dist/AmericasLauncher-${{ github.ref_name }}-linux-x64.tar.gz
-            dist/AmericasLauncher-${{ github.ref_name }}-linux-x64.AppImage
-          draft: false
-          prerelease: false
+          files: dist/*
+          fail_on_unmatched_files: true
+
+  # The README's one-line installs, run as a user would
+  try-linux:
+    name: Try the install on ${{ matrix.image }}
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["archlinux:latest", "ubuntu:24.04", "fedora:latest"]
+    steps:
+      - name: Install
+        env:
+          AL_ALLOW_ROOT: 1   # a container has no other user
+        run: |
+          if command -v apt-get; then apt-get update -q && apt-get install -yq curl; fi
+          if command -v pacman; then pacman -Syu --noconfirm; fi
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/install.sh" | bash -s -- --version "${{ needs.version.outputs.tag }}"
+          if command -v pacman; then
+            pacman -Q americas-launcher
+            ! ldd /usr/bin/americas-launcher | grep "not found"
+          else
+            test -x ~/.local/bin/americas-launcher
+            test -f ~/.local/share/applications/americas-launcher.desktop
+            test -f ~/.local/share/icons/hicolor/256x256/apps/americas-launcher.png
+          fi
+
+  try-windows:
+    name: Try the install on Windows
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - name: Install and start
+        shell: powershell
+        run: |
+          irm "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/install.ps1" | iex
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\AmericasLauncher\AmericasLauncher.exe" -PassThru
+          Start-Sleep 20
+          if ($p.HasExited) { throw "The launcher closed by itself with exit code $($p.ExitCode)." }
+          Stop-Process $p
 
   # Posts the release notes of this tag to the Discord channel of DISCORD_RELEASE_WEBHOOK.
   # Without the secret nothing is posted and the release is unaffected.
   announce-discord:
     name: Announce on Discord
-    needs: build-linux
+    needs: [version, release]
     runs-on: ubuntu-latest
 
     steps:
@@ -64,13 +219,15 @@ jobs:
       - name: Post the release notes
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
         run: python3 .github/scripts/discord.py release
 
   # Issues that waited for a release are marked as fixed. (A release made by a workflow starts no other workflow, so
   # this is a job here.)
   mark-fixed:
     name: Mark fixed issues
-    needs: build-linux
+    needs: [version, release]
+    if: github.event.repository.has_issues
     runs-on: ubuntu-latest
     permissions:
       contents: read

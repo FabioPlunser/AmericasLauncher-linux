@@ -561,6 +561,18 @@ public partial class MainWindow
 
     private static bool CheckCnfProcesses(string exe, Process[] candidates, Action<Process>? onMatch)
     {
+        if (OperatingSystem.IsLinux())
+        {
+            // Under Wine the process is named "larp.exe" and its main module is Wine's loader: its command line has the path.
+            foreach (var process in candidates) process.Dispose();
+            var games = Proton.FindExeProcesses(exe);
+            foreach (var game in games)
+            {
+                onMatch?.Invoke(game);
+                game.Dispose();
+            }
+            return games.Count > 0;
+        }
         var running = false;
         foreach (var process in candidates)
         {

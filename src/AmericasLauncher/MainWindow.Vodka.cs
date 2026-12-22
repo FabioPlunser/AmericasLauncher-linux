@@ -78,7 +78,7 @@ public partial class MainWindow
     private static bool IsVodkaOnly(RunnerProfile? profile) => profile?.Id == "vodka";
 
     /// <summary>The config key Vodka and Vodka-RDNA keep their console and resolution under.</summary>
-    private static string VodkaKey(RunnerProfile? profile) => IsKovak(profile) ? "kovak" : profile?.Id == "vodka-rdna" ? "vodka-rdna" : profile?.Id == "victory-bogdy" ? "victory-bogdy" : "vodka";
+    private static string VodkaKey(RunnerProfile? profile) => profile is { IsCustomVodka: true } ? profile.Id : IsKovak(profile) ? "kovak" : profile?.Id == "vodka-rdna" ? "vodka-rdna" : profile?.Id == "victory-bogdy" ? "victory-bogdy" : "vodka";
 
     /// <summary>
     /// The Install / Update source, Build and Runtime buttons. Vodka gets its own labels; other runners keep
@@ -88,8 +88,8 @@ public partial class MainWindow
     {
         DarnerActionDock.Visibility = profile != null && IsDarnerProfile(profile) ? Visibility.Visible : Visibility.Collapsed;   // Darner's own actions only
         BogdyGameSettingsButton.Visibility = IsBogdy(profile) ? Visibility.Visible : Visibility.Collapsed;
-        VodkaGameSettingsButton.Visibility = IsBogdy(profile) ? Visibility.Collapsed : Visibility.Visible;   // VIctory - Bogdy has its own, on its action dock
-        VodkaConsolePanel.Visibility = IsVodka(profile) || IsBogdy(profile) ? Visibility.Visible : Visibility.Collapsed;
+        VodkaGameSettingsButton.Visibility = IsBogdy(profile) || profile is { IsCustomVodka: true } ? Visibility.Collapsed : Visibility.Visible;   // VIctory - Bogdy has its own, on its action dock
+        VodkaConsolePanel.Visibility = IsVodka(profile) || IsBogdy(profile) || profile is { IsCustomVodka: true } ? Visibility.Visible : Visibility.Collapsed;
         // The three-way switch is VODKA's own (runner "vodka" only); the two-way one stays for the other VODKA-family runners.
         VodkaConsoleSwitch.Visibility = IsVodkaPlain(profile) ? Visibility.Collapsed : Visibility.Visible;
         VodkaConsoleSwitch3.Visibility = IsVodkaPlain(profile) ? Visibility.Visible : Visibility.Collapsed;
@@ -116,6 +116,7 @@ public partial class MainWindow
             return;
         }
 
+        if (profile is { IsCustomVodka: true }) ApplyVodkaConsoleThumb(ConsoleModeFor(profile) != "x");
         var review = _config.ReviewBeforeBuild;
         RuntimeButton.Visibility = Visibility.Collapsed;
         VodkaNoteBorder.Visibility = Visibility.Collapsed;

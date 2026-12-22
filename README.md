@@ -111,24 +111,33 @@ The first **Install** of a runner fetches whatever is missing, so you do not hav
 
 ### Install and start
 
-1. Download `AmericasLauncher-vX.Y.Z-linux-x64.AppImage` (or the `.tar.gz`) from the [Releases](https://github.com/FabioPlunser/AmericasLauncher-linux/releases/latest).
-2. Make it executable and run it:
+```bash
+curl -fsSL https://raw.githubusercontent.com/FabioPlunser/AmericasLauncher-linux/main/install.sh | bash
+```
 
-   ```bash
-   chmod +x AmericasLauncher-*-linux-x64.AppImage
-   ./AmericasLauncher-*-linux-x64.AppImage
-   ```
+On Arch Linux and its relatives (CachyOS, EndeavourOS, Manjaro) this installs a pacman package and asks for your password. On every other distribution it puts the AppImage into `~/.local/bin` and adds a menu entry. Then follow [How to use](#how-to-use): pick your Game Folder, choose a runner and press **Install**.
 
-   Or, with the `.tar.gz`:
+| | Update | Remove |
+|---|---|---|
+| **pacman package** | Run the command again | `sudo pacman -R americas-launcher` |
+| **AppImage** | The launcher updates itself | The command with `bash -s -- --uninstall` in place of `bash` |
 
-   ```bash
-   tar -xzf AmericasLauncher-*-linux-x64.tar.gz
-   ./AmericasLauncher-*-linux-x64/AmericasLauncher
-   ```
+With `bash -s -- --appimage` you get the AppImage on Arch too.
 
-3. Follow [How to use](#how-to-use): pick your Game Folder, choose a runner and press **Install**.
+On Windows, in PowerShell:
 
-Both builds update themselves like the Windows build.
+```powershell
+irm https://raw.githubusercontent.com/FabioPlunser/AmericasLauncher-linux/main/install.ps1 | iex
+```
+
+Or download a file from the [Releases](https://github.com/FabioPlunser/AmericasLauncher-linux/releases/latest):
+
+| File | For |
+|---|---|
+| `...-x86_64.pkg.tar.zst` | Arch Linux: `sudo pacman -U <file>` |
+| `...-linux-x64.AppImage` | Any distribution: make it executable and start it |
+| `...-linux-x64.tar.gz` | Any distribution, without FUSE: unpack it and start `AmericasLauncher` |
+| `...-win-x64.zip` | Windows: unpack it and start `AmericasLauncher.exe`. This is the Windows launcher of the same version; only the place it looks for updates is changed. |
 
 <details>
 <summary><b>How runners run on Linux</b></summary>

@@ -21,11 +21,7 @@ app=$work/AppDir
 mkdir -p "$app/usr/bin"
 cp -r "$work/$name/." "$app/usr/bin/"
 cp "$here/americas-launcher.desktop" "$app/"
-if im=$(command -v magick || command -v convert); then
-  "$im" "$root/src/AmericasLauncher/assets/logo.png" -resize 256x256 -background none -gravity center -extent 256x256 "$app/americas-launcher.png"
-else
-  cp "$root/src/AmericasLauncher/assets/logo.png" "$app/americas-launcher.png"
-fi
+cp "$here/americas-launcher.png" "$app/"
 ln -s usr/bin/AmericasLauncher "$app/AppRun"
 
 tool=${APPIMAGETOOL:-$work/appimagetool}
