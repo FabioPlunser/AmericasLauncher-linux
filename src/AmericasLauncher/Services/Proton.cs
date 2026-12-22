@@ -232,7 +232,9 @@ public static class Proton
         psi.ArgumentList[0] = AsWindowsProgram(psi, exe);
         UseLocalLoaders(psi, Path.GetDirectoryName(exe)!);
         ShareFolders(psi, args.Skip(1).Append(Path.GetDirectoryName(exe)!)
-            .Concat(psi.Environment.Where(v => v.Value != null && v.Value != Environment.GetEnvironmentVariable(v.Key)).Select(v => v.Value!)));
+            .Concat(psi.Environment.Where(v => v.Value != null && v.Value != Environment.GetEnvironmentVariable(v.Key)).Select(v => v.Value!))
+            // Shared saves on another drive: the runner's saves folder is a link that leads there.
+            .Concat(new DirectoryInfo(Path.Combine(Paths.Root, "shared-saves", "saves")).LinkTarget is { } shared ? [shared] : []));
         LimitMemory(psi, log);
         return psi;
     }
@@ -403,6 +405,32 @@ public static class Proton
         }
         // Without hidraw, DualShock 4 / DualSense pads show up as XInput pads (Valve's list, as in Proton's own script).
         env.TryAdd("PROTON_DISABLE_HIDRAW", "0x054C/0x05C4,0x054C/0x09CC,0x054C/0x0BA0,0x054C/0x0CE6,0x054C/0x0DF2");
+    }
+
+    /// <summary>Linux: the names of this PC's graphics cards, as Windows' drivers call them ("NVIDIA GeForce RTX 5070 Ti").</summary>
+    public static List<string> GpuNames(string nvidia = "/proc/driver/nvidia/gpus")
+    {
+        var names = new List<string>();
+        try
+        {
+            if (Directory.Exists(nvidia))
+                foreach (var card in Directory.EnumerateDirectories(nvidia))
+                    if (Regex.Match(File.ReadAllText(Path.Combine(card, "information")), @"^Model:\s*(.+?)\s*$", RegexOptions.Multiline) is { Success: true } model)
+                        names.Add(model.Groups[1].Value.Contains("NVIDIA") ? model.Groups[1].Value : "NVIDIA " + model.Groups[1].Value);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        try
+        {
+            // The AMD driver tells no name; lspci has it: "... Navi 48 [Radeon RX 9070/9070 XT/9070 GRE] (rev c0)".
+            if (Tools.Find("lspci") is not { } lspci) return names;
+            using var process = Process.Start(new ProcessStartInfo(lspci) { RedirectStandardOutput = true, UseShellExecute = false })!;
+            var lines = process.StandardOutput.ReadToEnd().Split('\n');
+            process.WaitForExit();
+            names.AddRange(lines.Where(l => Regex.IsMatch(l, @"(VGA|3D|Display).*\bAMD\b"))
+                .Select(l => Regex.Match(l, @"\[(Radeon[^\]]*)\]")).Where(m => m.Success).Select(m => "AMD " + m.Groups[1].Value));
+        }
+        catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception) { }
+        return names;
     }
 
     public static bool HasNvidia => Directory.Exists("/proc/driver/nvidia");

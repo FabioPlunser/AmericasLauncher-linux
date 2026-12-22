@@ -62,13 +62,14 @@ internal static class DlssNeuralRendering
     }
 
     public static bool Applies(string relativePath) =>
-        Required.Value.Any(b => string.Equals(relativePath.Replace('/', '\\'), b.RelativePath, StringComparison.OrdinalIgnoreCase));
+        Required.Value.Any(b => string.Equals(relativePath.Replace('\\', '/'), b.RelativePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase));
 
     public static bool Installed(string dir) =>
         Required.Value.All(b => File.Exists(Path.Combine(dir, b.RelativePath)));
 
     private static List<string> NvidiaGpuNames()
     {
+        if (OperatingSystem.IsLinux()) return Proton.GpuNames();
         var names = new List<string>();
         try
         {

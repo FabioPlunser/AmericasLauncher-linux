@@ -129,6 +129,7 @@ public partial class MainWindow
     /// <summary>The driver names of the display adapters in the registry; empty when there are none.</summary>
     private static List<string> DisplayAdapterNames()
     {
+        if (OperatingSystem.IsLinux()) return Proton.GpuNames();
         var names = new List<string>();
         try
         {

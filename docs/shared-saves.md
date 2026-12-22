@@ -2,6 +2,8 @@
 
 Sharing starts off. A group uses one save folder for one game. Each runner keeps its own settings and its original saves.
 
+On Linux it works the same way, with a symbolic link in place of the Windows junction.
+
 ## Use shared saves
 
 1. Close the game. Open **Save → Folders** and turn on **Shared saves**. If a runner is missing, start it once to create its saves folder.
