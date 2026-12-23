@@ -1346,6 +1346,9 @@
                                                             IsVisible="False" ToolTip.Tip="Checks whether the runner has a newer release." Click="PageRunnerCheck_Click"/>
                                                     <Button x:Name="UninstallButton" Theme="{StaticResource DockButton}" Tag="&#xE74D;" Content="Uninstall"
                                                             IsVisible="False" ToolTip.Tip="Uninstall this recomp from your device." Click="Uninstall_Click"/>
+                                                    <!-- Vodka only: moves the saves from the old larp folder into the Vodka folder (MainWindow.Vodka.cs) -->
+                                                    <Button x:Name="LostSavesButton" Theme="{StaticResource DockButton}" Tag="&#xE81C;" Content="Lost your saves? Click here"
+                                                            IsVisible="False" ToolTip.Tip="Moves your saves from the old larp folder into the Vodka folder." Click="LostSaves_Click"/>
                                                     <!-- VIctory - Bogdy only: its F10 settings file (MainWindow.BogdySettings.cs) -->
                                                     <Button x:Name="BogdyGameSettingsButton" Theme="{StaticResource DockButton}" Tag="&#xE713;"
                                                             Content="Game Settings" IsVisible="False"
@@ -3516,7 +3519,7 @@
                                         <Border x:Name="ModDetailSixm" IsVisible="False" Padding="24,22,24,22" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0">
                                             <StackPanel>
                                                 <DockPanel>
-                                                    <Button DockPanel.Dock="Right" x:Name="SixmInstallButton" Theme="{StaticResource CompactPrimaryButton}" Content="Install ▾" ContentTemplate="{StaticResource MenuLabelContent}"
+                                                    <Button DockPanel.Dock="Right" x:Name="SixmInstallButton" IsEnabled="False" Theme="{StaticResource CompactPrimaryButton}" Content="Install ▾" ContentTemplate="{StaticResource MenuLabelContent}"
                                                         Height="40" MinWidth="132" Margin="16,0,0,0" VerticalAlignment="Center" Click="SixmInstallMenu_Click"/>
                                                     <Border DockPanel.Dock="Left" Theme="{StaticResource ModTile}" Width="56" Height="56" CornerRadius="14" Margin="0,0,16,0" Background="{StaticResource Mod.Trainer}"><TextBlock Text="&#xE716;" Theme="{StaticResource ModTileGlyph}" FontSize="24"/></Border>
                                                     <StackPanel VerticalAlignment="Center">

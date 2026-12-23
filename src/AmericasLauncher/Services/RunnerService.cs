@@ -81,7 +81,20 @@ public sealed class RunnerService
     /// <summary>The runner's exe: the player's copy, else the installed release's when that is in use
     /// (<see cref="UsesRelease"/>), else the built one (<see cref="SourceExePath"/> returns the player's copy first).</summary>
     public static string ExePath(RunnerProfile p) =>
-        p.Id == "victory-bogdy" ? BogdyPackage.ExePath : UsesRelease(p) ? Path.Combine(ReleaseDir(p), ReadRelease(p)!.Exe) : SourceExePath(p);
+        p.Id == "victory-bogdy" ? BogdyPackage.ExePath
+        : UsesRelease(p) ? Path.Combine(ReleaseDir(p), ReadRelease(p)!.Exe)
+        : VodkaFolderExe(p) ?? SourceExePath(p);
+
+    /// <summary>
+    /// Vodka's release folder holds a vodka.exe with no release record (unpacked by hand, or the record is gone): that
+    /// exe is Vodka, unless a build from source exists. Null when there is no such exe.
+    /// </summary>
+    private static string? VodkaFolderExe(RunnerProfile p)
+    {
+        if (p.Id != "vodka" || LinkedExe(p) != null) return null;
+        var exe = Path.Combine(VodkaReleaseDir, Path.GetFileName(p.Exe));
+        return File.Exists(exe) && !File.Exists(SourceExePath(p)) ? exe : null;
+    }
 
     /// <summary>
     /// The exe built from source. A build that produced a different file name (larp.exe, a custom name) is remembered in a
@@ -216,12 +229,22 @@ public sealed class RunnerService
             if (Get("exe").Length == 0) return null;
             var url = Get("url");
             // A Custom Runner slot that was pointed at another repository: the old repository's release is not this runner.
-            if (url.Length > 0 && !string.Equals(VodkaSource.RepoPath(url) ?? url, VodkaSource.RepoPath(p.GitUrl) ?? p.GitUrl,
-                    StringComparison.OrdinalIgnoreCase))
+            if (url.Length > 0 && !SameReleaseSource(p, url))
                 return null;
             return new ReleaseState(Get("tag"), Get("exe"), Get("asset"), Get("prerelease") == "1", Get("active") != "0", url);
         }
         catch { return null; }   // unreadable: as if no release were installed
+    }
+
+    /// <summary>
+    /// True when a release recorded with <paramref name="url"/> belongs to this runner. Vodka's release from its old
+    /// GitHub address still counts after the address moved to the runner's current GitUrl.
+    /// </summary>
+    private static bool SameReleaseSource(RunnerProfile p, string url)
+    {
+        if (p.Id == "vodka" && VodkaSource.IsVodkaRepository(url)) return true;
+        return string.Equals(VodkaSource.RepoPath(url) ?? url, VodkaSource.RepoPath(p.GitUrl) ?? p.GitUrl,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private static void WriteRelease(RunnerProfile p, ReleaseState s) =>
@@ -464,7 +487,13 @@ public sealed class RunnerService
     public async Task<UpdateStatus> CheckForUpdateAsync(RunnerProfile p, CancellationToken ct = default, bool sourceOnly = false)
     {
         if (LinkedExe(p) != null) return IsInstalled(p) ? UpdateStatus.NotChecked : UpdateStatus.NotInstalled;
+<<<<<<< linux
         if (IsLocal(p)) return IsInstalled(p) ? UpdateStatus.UpToDate : UpdateStatus.NotInstalled;
+||||||| windows before
+=======
+        // VIctory - Bogdy is a downloaded package, not a git source: compare its installed tag with the newest release.
+        if (p.Id == "victory-bogdy") return await BogdyUpdateStatusAsync(ct);
+>>>>>>> windows now
         // Vodka installed from a release is checked against the releases, not the source channel.
         if (IsChannelRunner(p) && !(p.Id == "vodka" && UsesRelease(p)))
         {
@@ -514,10 +543,41 @@ public sealed class RunnerService
         }
     }
 
+    /// <summary>
+    /// VIctory - Bogdy's update status: its installed tag (installed-version.txt) against the newest release. The git
+    /// source under sources\victory-bogdy is not used, so a leftover clone from an older build cannot show an update.
+    /// </summary>
+    private static async Task<UpdateStatus> BogdyUpdateStatusAsync(CancellationToken ct)
+    {
+        if (!File.Exists(BogdyPackage.ExePath)) return UpdateStatus.NotInstalled;
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(20));
+            var releases = await BogdyPackage.ListAsync(cts.Token);
+            return RunnerUpdateCheck.CompareTags(BogdyPackage.InstalledTag, releases.FirstOrDefault()?.Tag);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { return UpdateStatus.Unknown; }
+    }
+
     public async Task<RunnerHealthState> CheckHealthAsync(RunnerProfile p, CancellationToken ct = default)
     {
         if (LinkedExe(p) != null) return IsInstalled(p) ? RunnerHealthState.Installed : RunnerHealthState.NotInstalled;
+<<<<<<< linux
         if (IsLocal(p)) return IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+||||||| windows before
+=======
+        if (p.Id == "victory-bogdy")
+        {
+            if (!File.Exists(BogdyPackage.ExePath)) return RunnerHealthState.NotInstalled;
+            return await BogdyUpdateStatusAsync(ct) switch
+            {
+                UpdateStatus.UpdateAvailable => RunnerHealthState.UpdateAvailable,
+                UpdateStatus.UpToDate => RunnerHealthState.UpToDate,
+                _ => RunnerHealthState.Installed
+            };
+        }
+>>>>>>> windows now
         if (!UsesRelease(p) && await CustomSourceProblemAsync(p, ct) != null) return RunnerHealthState.NotInstalled;
         try
         {

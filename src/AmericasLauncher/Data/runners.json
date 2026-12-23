@@ -389,7 +389,7 @@
   {
     "id": "vodka",
     "name": "Vodka",
-    "gitUrl": "https://github.com/skuza-oss/vodka",
+    "gitUrl": "https://git.gtahub.st/skuza/vodka",
     "dependencies": [
       {
         "name": "Git",
@@ -458,7 +458,7 @@
   {
     "id": "vodka-rdna",
     "name": "Vodka-RDNA",
-    "gitUrl": "https://github.com/VGLALALA/vodka-rdna",
+    "gitUrl": "https://git.gtahub.st/github/VGLALALA--vodka-rdna",
     "dependencies": [
       {
         "name": "Git",

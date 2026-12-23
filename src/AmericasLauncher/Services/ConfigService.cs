@@ -134,7 +134,18 @@ public sealed class ConfigService
                     // or when ReplaceFileW cannot remove the replaced file (Win32 1175).
                     try { if (File.Exists(path)) File.Copy(path, backupPath, overwrite: true); }
                     catch (Exception backupEx) when (backupEx is IOException or UnauthorizedAccessException) { }
-                    File.Move(temp, path, overwrite: true);
+                    try { File.Move(temp, path, overwrite: true); }
+                    catch (Exception moveEx) when (moveEx is IOException or UnauthorizedAccessException)
+                    {
+                        // A running runner can hold the folder (VODKA #4700) so that renames fail while a plain
+                        // write into the existing file still works. Write it in place as the last resort; the
+                        // backup above was already kept, so the previous settings are not lost.
+                        try { File.WriteAllText(path, content); }
+                        catch (Exception writeEx) when (writeEx is IOException or UnauthorizedAccessException)
+                        {
+                            throw new AggregateException(moveEx, writeEx);
+                        }
+                    }
                     return;
                 }
             }

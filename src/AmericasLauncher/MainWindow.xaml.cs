@@ -3013,7 +3013,7 @@ public partial class MainWindow : Window
             var dir = RunnerService.SourceDir(p);
             var state = await _runners.CheckHealthAsync(p);
             // Source already updated but not built yet: show it like an update (yellow). Not for a runner that runs its release.
-            if (state is RunnerHealthState.UpToDate or RunnerHealthState.Installed && !RunnerService.UsesRelease(p) && BuiltVersion(p) is { } built)
+            if (state is RunnerHealthState.UpToDate or RunnerHealthState.Installed && !RunnerService.UsesRelease(p) && !IsBogdy(p) && BuiltVersion(p) is { } built)
             {
                 var source = await _runners.GetSourceVersionAsync(p);
                 if (source != "" && !string.Equals(source, built, StringComparison.OrdinalIgnoreCase))

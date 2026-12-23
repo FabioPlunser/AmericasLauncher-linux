@@ -392,6 +392,8 @@ public partial class MainWindow
                 UseMiniXsFolder(found.Folder);
                 break;
             default:
+                // VIctory - Bogdy runs its own package; a linked exe would be ignored, so it is never linked.
+                if (found.RunnerId == "victory-bogdy") return false;
                 if (_profiles.FirstOrDefault(p => p.Id == found.RunnerId) is not { } profile) return false;
                 SetLinkedRunner(profile, found.Exe);
                 break;
