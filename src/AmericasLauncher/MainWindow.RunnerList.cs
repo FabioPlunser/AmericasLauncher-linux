@@ -45,6 +45,7 @@ public partial class MainWindow
         if (isLarpPage && !_vodkaOnCnf)
             return _lmbPanel == null ? RunnerPanel.Cnf : RunnerPanel.Lmb;
 
+        if (!isLarpPage && IsCnfCard(Selected)) return RunnerPanel.Cnf;
         return IsFoxHound(Selected) ? RunnerPanel.FoxHound : RunnerPanel.Profile;
     }
 
@@ -150,6 +151,9 @@ public partial class MainWindow
             _config.SelectedRunnerId = profile.Id;
             _configService.Save(_config);
         }
+        // Original CNF and Gimzzy keep their own panel under Other Runners: picking the card shows it, as on the Larp page.
+        if (Selected is { } card && IsCnfCard(card) && LaunchNavButton.IsChecked == true && CnfNavButton.IsChecked != true)
+            CnfSelectRunner(CnfCardRunner(card));
         UpdateRunnerView();
         UpdateRunnerLegendAndButtons(Selected);
         await RefreshVersionAsync();
@@ -552,6 +556,7 @@ public partial class MainWindow
 
     private void ApplySourceUninstallButton()
     {
+        if (LostSavesButton != null) LostSavesButton.Visibility = Selected is { Id: "vodka" } ? Visibility.Visible : Visibility.Collapsed;
         UninstallButton.Visibility = Selected is { } profile && _runners.IsInstalled(profile) && HasRemovableBuild(profile)
             ? Visibility.Visible : Visibility.Collapsed;
         UninstallButton.IsEnabled = !Progress.IsIndeterminate && _launchCts == null;
@@ -784,6 +789,13 @@ public partial class MainWindow
     {
         if (Selected is not { IsPageRunner: true } p) return;
         if (IsFoxHound(p)) { FoxHoundReleases_Click(sender, e); return; }
+        // Original CNF and Gimzzy have their own releases on the community forge, not ReVIctory's.
+        if (IsCnfCard(p))
+        {
+            var page = CnfCardRunner(p) == CnfRunner.Gimzzy ? GimzzyPage : CnfPage;
+            AmericasLauncher.Services.ExternalLink.Open(page.TrimEnd('/') + "/releases");
+            return;
+        }
         if (!IsDarnerProfile(p)) { ReVIctoryReleases_Click(sender, e); return; }
         DarnerReleases_Click(sender, e);
     }

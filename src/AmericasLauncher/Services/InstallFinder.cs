@@ -22,11 +22,12 @@ public static class InstallFinder
     public const string VictoryOwn = "victory-own";
 
     /// <summary>The runners a <see cref="VictoryOwn"/> install can be. ReVIctory starts victory.exe from the folder
-    /// itself, so a source build (target\release) cannot be it.</summary>
+    /// itself, so a source build (target\release) cannot be it. VIctory - Bogdy is not offered: it always runs its own
+    /// package in %LOCALAPPDATA%\VIctoryBogdy and ignores any linked exe.</summary>
     public static IReadOnlyList<string> VictorySlots(FoundInstall found) =>
         string.Equals(Path.GetDirectoryName(found.Exe), found.Folder, StringComparison.OrdinalIgnoreCase)
-            ? new[] { "revictory", "sandbar", "victory-bogdy" }
-            : new[] { "sandbar", "victory-bogdy" };
+            ? new[] { "revictory", "sandbar" }
+            : new[] { "sandbar" };
 
     private static readonly (string Exe, string Id)[] NamedExes =
     {

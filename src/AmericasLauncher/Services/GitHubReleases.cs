@@ -21,9 +21,10 @@ public static class GitHubReleases
     public static async Task<IReadOnlyList<Release>> ListAsync(string gitUrl, CancellationToken ct = default)
     {
         var repo = VodkaSource.RepoPath(gitUrl);
-        if (repo == null) return Array.Empty<Release>();
-        var repoName = repo[(repo.IndexOf('/') + 1)..];
-        var json = await VodkaSource.Http.GetStringAsync($"https://api.github.com/repos/{repo}/releases?per_page=50", ct);
+        var api = repo != null ? $"https://api.github.com/repos/{repo}/releases?per_page=50" : VodkaSource.GiteaReleasesUrl(gitUrl);
+        if (api == null) return Array.Empty<Release>();
+        var repoName = (repo ?? gitUrl.TrimEnd('/').Split('/')[^1]).Split('/')[^1];
+        var json = await VodkaSource.Http.GetStringAsync(api, ct);
         using var doc = JsonDocument.Parse(json);
         var list = new List<Release>();
         if (doc.RootElement.ValueKind != JsonValueKind.Array) return list;

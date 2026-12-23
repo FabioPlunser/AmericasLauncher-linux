@@ -208,6 +208,46 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// "Lost your saves? Click here": moves %LOCALAPPDATA%\larp\data into the Vodka folder. A data folder that is already
+    /// there is not deleted: it is renamed beside it (data.replaced-TIME) so it can still be recovered.
+    /// </summary>
+    private void LostSaves_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { Id: "vodka" } || Progress.IsIndeterminate || _launchCts != null) return;
+        if (SharedSavesMayBeRecorded())
+        {
+            LocBox.Show(this, "Shared saves are on for Vodka. Moving the saves now would break the next launch.\n\nTurn shared saves off in Save > Folders first, then press this button again.",
+                "Vodka", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var legacyData = Path.Combine(RunnerService.LegacyVodkaRoot, "data");
+        if (!Directory.Exists(legacyData) || Directory.GetFileSystemEntries(legacyData).Length == 0)
+        {
+            LocBox.Show(this, "No saves were found in the old larp folder.\n\nIf you lost your saves, ask for help on Discord: https://discord.gg/NSMRVUbHmJ",
+                "Vodka", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var vodkaFolder = RunnerService.VodkaReleaseDir;
+        var targetData = Path.Combine(vodkaFolder, "data");
+        try
+        {
+            Directory.CreateDirectory(vodkaFolder);
+            if (Directory.Exists(targetData))
+                Directory.Move(targetData, targetData + ".replaced-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+            Directory.Move(legacyData, targetData);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LocBox.Show(this, "Your saves could not be moved: " + ex.Message + "\n\nClose Vodka and any game windows, then try again.",
+                "Vodka", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+        LocBox.Show(this, "Your saves were recovered.\n\nThey are now in " + targetData + ".",
+            "Vodka", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    /// <summary>
     /// Moves %LOCALAPPDATA%\larp (saves, cache, mods) into %LOCALAPPDATA%\vodka. Runs when the saved Vodka folder is
     /// empty or is the old folder itself; a folder the player chose is left alone. Every case is logged.
     /// </summary>
@@ -229,6 +269,11 @@ public partial class MainWindow
         {
             log($"No old folder to move: {legacy} does not exist.");
         }
+        else if (SharedSavesMayBeRecorded())
+        {
+            // Shared saves keep the Vodka save folder's old path; moving it breaks the next launch ("Could not start with shared saves").
+            log($"Not moving {legacy}: Shared saves are on for Vodka. Turn them off in Save > Folders before moving the saves.");
+        }
         else
         {
             // Only cache and data for now; anything else (mods, settings) stays in the old folder.
@@ -244,6 +289,7 @@ public partial class MainWindow
 #endif
     }
 
+<<<<<<< linux
 #if AVALONIA
     /// <summary>
     /// Linux: the saves, cache and mods were in the launcher's own data folder, and before that in the prefix. Both are
@@ -277,6 +323,19 @@ public partial class MainWindow
     }
 #endif
 
+||||||| windows before
+=======
+    /// <summary>
+    /// True while shared saves are on or busy, or when the record cannot be read: the saves folder must not move then.
+    /// A record left behind after shared saves were turned off does not count.
+    /// </summary>
+    private bool SharedSavesMayBeRecorded()
+    {
+        try { return _sharedSaves.Read() is { } state && (state.Enabled || state.Busy); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { return true; }
+    }
+
+>>>>>>> windows now
     /// <summary>Vodka: downloads the newest stable release's Windows zip and unpacks it into %LOCALAPPDATA%\vodka.</summary>
     private async Task InstallVodkaReleaseAsync(RunnerProfile profile, GitHubReleases.Release? chosen = null)
     {
